@@ -124,3 +124,21 @@ Inspired by the academic "Press-Release Principle" in [Adkid-Zephyr/anti-defensi
 ## License
 
 [MIT](LICENSE)
+
+---
+
+## Star History & Release Updates
+
+[![GitHub Stars](https://img.shields.io/github/stars/yucben/anti-defensive-copy-skill?style=flat-square&logo=github)](https://github.com/yucben/anti-defensive-copy-skill/stargazers)
+[![CI Status](https://img.shields.io/github/actions/workflow/status/yucben/anti-defensive-copy-skill/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/yucben/anti-defensive-copy-skill/actions/workflows/ci.yml)
+[![Last Commit](https://img.shields.io/github/last-commit/yucben/anti-defensive-copy-skill?style=flat-square)](https://github.com/yucben/anti-defensive-copy-skill/commits/main)
+[![Commit Activity](https://img.shields.io/github/commit-activity/m/yucben/anti-defensive-copy-skill?style=flat-square)](https://github.com/yucben/anti-defensive-copy-skill/commits/main)
+[![Releases](https://img.shields.io/github/v/release/yucben/anti-defensive-copy-skill?include_prereleases&style=flat-square)](https://github.com/yucben/anti-defensive-copy-skill/releases)
+
+| Date | Milestone | Highlights |
+| --- | --- | --- |
+| 2026-12-03 | `v1.2` | Added `META_REFUSAL`, `INTERNAL_LEAK`, `PROHIBITION_OVERLOAD`, logical-distancing phrases, `NEGATION_REFRAME`, YAML frontmatter skipping, block ignore markers, and the KB & semantic audit guide |
+| 2026-12-03 | `v1.1` | Added cross-OS auto-detecting installer (Linux / macOS / Windows), UTF-8 stdio handling, `--exclude-path`, and 5-target GitHub Actions CI matrix |
+| 2026-12-03 | `v1.0` | Initial MIT release of the `anti-defensive-copy` Skill, zero-dependency EN/ZH `check-defensive-copy` CLI, and quick copy-paste prompts |
+
+[![Star History Chart](https://api.star-history.com/svg?repos=yucben/anti-defensive-copy-skill&type=Date)](https://www.star-history.com/#yucben/anti-defensive-copy-skill&Date)

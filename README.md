@@ -124,3 +124,21 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 ## License
 
 [MIT](LICENSE)
+
+---
+
+## Star 趋势与发布更新
+
+[![GitHub Stars](https://img.shields.io/github/stars/yucben/anti-defensive-copy-skill?style=flat-square&logo=github)](https://github.com/yucben/anti-defensive-copy-skill/stargazers)
+[![CI Status](https://img.shields.io/github/actions/workflow/status/yucben/anti-defensive-copy-skill/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/yucben/anti-defensive-copy-skill/actions/workflows/ci.yml)
+[![Last Commit](https://img.shields.io/github/last-commit/yucben/anti-defensive-copy-skill?style=flat-square)](https://github.com/yucben/anti-defensive-copy-skill/commits/main)
+[![Commit Activity](https://img.shields.io/github/commit-activity/m/yucben/anti-defensive-copy-skill?style=flat-square)](https://github.com/yucben/anti-defensive-copy-skill/commits/main)
+[![Releases](https://img.shields.io/github/v/release/yucben/anti-defensive-copy-skill?include_prereleases&style=flat-square)](https://github.com/yucben/anti-defensive-copy-skill/releases)
+
+| 日期 | 版本 / 节点 | 更新要点 |
+| --- | --- | --- |
+| 2026-12-03 | `v1.2` | 新增页面元拒答（`META_REFUSAL`）、内部审校术语泄露（`INTERNAL_LEAK`）、写作知识库负面禁令过载（`PROHIBITION_OVERLOAD`）、逻辑撇清词族与高频立靶纠偏（`NEGATION_REFRAME`）、YAML frontmatter 跳过、区块豁免标记与知识库/语义审计手册 |
+| 2026-12-03 | `v1.1` | 新增跨平台自动探测安装器（Linux / macOS / Windows）、UTF-8 控制台兼容、`--exclude-path` 与 5 平台 GitHub Actions 矩阵 CI |
+| 2026-12-03 | `v1.0` | 首次开源发布 `anti-defensive-copy` Skill、零依赖中英双语 `check-defensive-copy` CLI 与网页版快捷提示词 |
+
+[![Star History Chart](https://api.star-history.com/svg?repos=yucben/anti-defensive-copy-skill&type=Date)](https://www.star-history.com/#yucben/anti-defensive-copy-skill&Date)
