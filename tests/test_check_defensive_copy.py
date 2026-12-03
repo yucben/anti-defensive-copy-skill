@@ -38,33 +38,117 @@ MOQs are confirmed in writing for each project.
 Inspection scope is confirmed in writing.
 """
         rep = checker.analyze_text(doc, "cooperation.md")
-        self.assertIn("REPEAT_DISCLAIMER", [f.code for f in rep.findings])
+        codes = [f.code for f in rep.findings]
+        self.assertIn("REPEAT_DISCLAIMER", codes)
         self.assertGreaterEqual(rep.errors, 1)
 
-    def test_single_regulatory_disclosure_is_allowed_while_triple_fails(self) -> None:
-        once = "# Export Compliance\n\nFacility registration does not constitute FDA approval.\n"
-        rep_once = checker.analyze_text(once, "compliance.md")
-        self.assertEqual(rep_once.errors, 0)
-        self.assertNotIn("REPEAT_DISCLAIMER", [f.code for f in rep_once.findings])
+    def test_hollow_timeline_project_specific_written_confirmation_triggers_repeat_error(self) -> None:
+        doc = """
+# Evaluation Timeline
 
-        triple = """
-# Capabilities
+Stage 1: Confirm a project-specific timeline in writing.
+Stage 2: 逐项目书面确认排期。
+Stage 3: 逐项目书面确认打样节点。
+"""
+        rep = checker.analyze_text(doc, "timeline.md")
+        codes = [f.code for f in rep.findings]
+        self.assertIn("REPEAT_DISCLAIMER", codes)
+        self.assertIn("CYA_HEDGE", codes)
+        self.assertGreaterEqual(rep.errors, 1)
+
+    def test_single_fda_compliance_disclosure_is_not_an_error(self) -> None:
+        doc = """
+# 出口合规说明
+
+工厂已完成 MoCRA 设施注册。注册与产品列名不构成 FDA 批准或背书。
+"""
+        rep = checker.analyze_text(doc, "compliance.md")
+        self.assertEqual(rep.errors, 0)
+        self.assertNotIn("REPEAT_DISCLAIMER", [f.code for f in rep.findings])
+
+    def test_triple_fda_disclosure_triggers_repeat_error(self) -> None:
+        doc = """
+# 工厂能力
 
 注册与产品列名不构成 FDA 的批准。
 第二段再次强调：注册与产品列名不构成 FDA 的批准。
 第三段再次强调：注册与产品列名不构成 FDA 的批准。
 """
-        rep_triple = checker.analyze_text(triple, "capabilities.md")
-        self.assertIn("REPEAT_DISCLAIMER", [f.code for f in rep_triple.findings])
-        self.assertGreaterEqual(rep_triple.errors, 1)
+        rep = checker.analyze_text(doc, "capabilities.md")
+        self.assertIn("REPEAT_DISCLAIMER", [f.code for f in rep.findings])
+        self.assertGreaterEqual(rep.errors, 1)
 
-    def test_hidden_dom_and_astro_attrs_do_not_leak_while_visible_prompt_fails(self) -> None:
+    def test_english_repeated_fda_disclaimer_triggers_repeat_error(self) -> None:
+        doc = """
+# US Market Export
+
+Facility registration does not constitute FDA approval.
+Product listing proceeds without implying FDA approval.
+"""
+        rep = checker.analyze_text(doc, "export.md")
+        self.assertIn("REPEAT_DISCLAIMER", [f.code for f in rep.findings])
+        self.assertGreaterEqual(rep.errors, 1)
+
+    def test_inline_and_fenced_ignore_markers_do_not_silence_doc_and_unterminated_warns(self) -> None:
+        inline_doc = """
+# Docs
+
+Wrap backend rules in `<!-- defensive-copy-ignore-start -->` and `<!-- defensive-copy-ignore-end -->`.
+
+```markdown
+<!-- defensive-copy-ignore-start -->
+```
+
+Lead time is confirmed in writing.
+MOQ is confirmed in writing.
+"""
+        rep_inline = checker.analyze_text(inline_doc, "docs.md")
+        self.assertIn("REPEAT_DISCLAIMER", [f.code for f in rep_inline.findings])
+        self.assertNotIn("UNTERMINATED_IGNORE_BLOCK", [f.code for f in rep_inline.findings])
+
+        unterminated_md = """
+# Guide
+
+<!-- defensive-copy-ignore-start -->
+Lead time is confirmed in writing.
+"""
+        rep_unterm = checker.analyze_text(unterminated_md, "unterm.md")
+        self.assertIn("UNTERMINATED_IGNORE_BLOCK", [f.code for f in rep_unterm.findings])
+
+        unterminated_html = "<main><!-- defensive-copy-ignore-start --><p>Confirmed in writing.</p></main>"
+        rep_html = checker.analyze_text(unterminated_html, "unterm.html")
+        self.assertIn("UNTERMINATED_IGNORE_BLOCK", [f.code for f in rep_html.findings])
+
+    def test_market_estimates_and_chinese_idioms_and_hr_rules_do_not_false_positive(self) -> None:
+        safe_estimates = """
+The global skincare market is estimated at 50 billion dollars, serving around 2 million users.
+通常 5 万次访问中约有稳定转化。
+"""
+        rep_est = checker.analyze_text(safe_estimates, "market.md")
+        self.assertEqual(rep_est.errors, 0)
+
+        safe_idioms = """
+客户舍不得换供应商，怪不得复购率高，不得不说工艺稳定，恨不得立刻下单，巴不得马上发货，我们对品质绝不妥协，重金属不得超过 10 ppm。
+"""
+        rep_idiom = checker.analyze_text(safe_idioms, "idiom.md")
+        self.assertNotIn("PROHIBITION_OVERLOAD", [f.code for f in rep_idiom.findings])
+
+        hr_not_frontmatter = """---
+Lead time: 7 days, confirmed in writing.
+MOQ: 1000 units, confirm in writing.
+---
+"""
+        rep_hr = checker.analyze_text(hr_not_frontmatter, "hr.md")
+        self.assertIn("REPEAT_DISCLAIMER", [f.code for f in rep_hr.findings])
+        self.assertGreaterEqual(rep_hr.errors, 1)
+
+    def test_hero_or_short_form_prompt_legalistic_text_triggers_error(self) -> None:
         html_doc = """
 <main>
-  <h1>Contact Engineering</h1>
-  <div hidden id="hydration-data">{"note":"您的选择不构成服务承诺。"}</div>
-  <astro-island props="{&quot;arrow&quot;:&quot;a>b&quot;,&quot;note&quot;:&quot;您的选择不构成服务承诺。&quot;}"></astro-island>
-  <p>您的选择不构成服务承诺。我们会在处理询盘时评估可行性。</p>
+  <h1>OEM Skincare Factory</h1>
+  <div hidden id="cv3-data">{"feasibilityNote":"您的选择不构成生产承诺。"}</div>
+  <astro-island props="{&quot;arrow&quot;:&quot;a>b&quot;,&quot;feasibilityNote&quot;:&quot;您的选择不构成生产承诺。&quot;}"></astro-island>
+  <p>您的选择不构成生产承诺。我们会在处理询盘时评估配方与产线可行性。</p>
 </main>
 """
         rep = checker.analyze_text(html_doc, "contact.html")
@@ -73,7 +157,97 @@ Inspection scope is confirmed in writing.
         self.assertNotIn("REPEAT_DISCLAIMER", codes)
         self.assertEqual(rep.errors, 1)
 
-    def test_fact_dilution_respects_clauses_thousands_commas_and_faq_questions(self) -> None:
+    def test_meta_refusal_warns_once_and_errors_when_repeated_or_in_heading(self) -> None:
+        single = "# Quote Process\n\nThis page does not lock custom tooling lead times.\n"
+        rep_single = checker.analyze_text(single, "pdp.md")
+        self.assertEqual(rep_single.errors, 0)
+        self.assertIn("META_REFUSAL", [f.code for f in rep_single.findings])
+
+        repeated = """
+# Buyer FAQ
+
+This page does not lock lead times.
+Exact MOQ is not fixed on this page.
+本页不写死具体交期，不在网站写统一报价。
+"""
+        rep_rep = checker.analyze_text(repeated, "faq.md")
+        codes = [f.code for f in rep_rep.findings]
+        self.assertIn("META_REFUSAL", codes)
+        self.assertIn("REPEAT_DISCLAIMER", codes)
+        self.assertGreaterEqual(rep_rep.errors, 1)
+
+        in_heading = "# 本页不写死报价标准\n\n我们按配方与包材核算报价。\n"
+        rep_head = checker.analyze_text(in_heading, "hero.md")
+        self.assertIn("HERO_DEFENSIVE", [f.code for f in rep_head.findings])
+        self.assertGreaterEqual(rep_head.errors, 1)
+
+    def test_internal_review_and_self_justification_leaks_are_detected(self) -> None:
+        doc = """
+# Capabilities
+
+The owner-confirmed wording for our QC checkpoints is shown below.
+以下质量控制数字已由负责人确认可公开。
+对外引用专利时同步标注专利号与专利种类。
+本品普通备案定位清白，严守普通备案边界，远离违规隐患。
+"""
+        rep = checker.analyze_text(doc, "guide.md")
+        leaks = [f for f in rep.findings if f.code == "INTERNAL_LEAK"]
+        self.assertGreaterEqual(len(leaks), 4)
+        self.assertEqual(rep.errors, 0)
+
+    def test_prohibition_overload_flags_pink_elephant_kb(self) -> None:
+        doc = """
+# 写作知识库
+
+严禁宣称医疗功效。
+严禁提及生发。
+不得使用最高级广告词。
+不得承诺速效。
+绝不虚构检测数据。
+禁止宣称根治头皮问题。
+"""
+        rep = checker.analyze_text(doc, "kb.md")
+        self.assertIn("PROHIBITION_OVERLOAD", [f.code for f in rep.findings])
+        self.assertEqual(rep.errors, 0)
+
+    def test_yaml_frontmatter_and_block_ignore_markers_are_skipped(self) -> None:
+        doc = """---
+title: B2B Knowledge Base
+rag_index: part1
+backend_only_sections: [9, 10]
+note: "This page does not lock metadata; owner-confirmed"
+---
+
+# B2B Knowledge Base
+
+年产能 1,000 万件，12 条自动化产线稳定交付。
+
+<!-- defensive-copy-ignore-start -->
+## Backend Audit Checklist (Pass 2 Only)
+
+严禁宣称医疗功效。严禁提及生发。不得承诺速效。绝不虚构数据。禁止宣称根治。严禁套用特证。
+This page does not lock prices. Exact MOQ is not fixed on this page.
+<!-- defensive-copy-ignore-end -->
+"""
+        rep = checker.analyze_text(doc, "kb.md")
+        self.assertEqual(rep.errors, 0)
+        self.assertEqual(rep.warnings, 0)
+
+    def test_html_block_ignore_markers_skip_backend_or_example_section(self) -> None:
+        html_doc = """
+<main>
+  <h1>Clean Factory Overview</h1>
+  <p>ISO 22716 certified with 16 automated lines.</p>
+  <!-- defensive-copy-ignore-start -->
+  <p>This page does not lock lead times. Confirmed in writing. Confirmed in writing.</p>
+  <!-- defensive-copy-ignore-end -->
+</main>
+"""
+        rep = checker.analyze_text(html_doc, "page.html")
+        self.assertEqual(rep.errors, 0)
+        self.assertEqual(rep.warnings, 0)
+
+    def test_fact_dilution_does_not_cross_comma_or_flag_faq_questions(self) -> None:
         safe_doc = """
 日产能可达 50 吨，年产能达 1,000 万件。
 Q3：首次下单起订量（MOQ）一般是多少？
@@ -99,12 +273,12 @@ Q3：首次下单起订量（MOQ）一般是多少？
         self.assertGreaterEqual(rep_inc.errors, 1)
 
     def test_inline_ignore_marker_skips_line(self) -> None:
-        doc = "<!-- defensive-copy-ignore --> 您的选择不构成服务承诺。"
+        doc = "<!-- defensive-copy-ignore --> 您的选择不构成生产承诺。"
         rep = checker.analyze_text(doc, "ignored.md")
         self.assertEqual(rep.errors, 0)
         self.assertEqual(rep.warnings, 0)
 
-    def test_cli_json_warn_only_and_custom_fact(self) -> None:
+    def test_cli_json_and_warn_only_and_custom_fact(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             fp = Path(tmp) / "draft.md"
             fp.write_text("Our cleanroom is typically Class 100,000.\n", encoding="utf-8")

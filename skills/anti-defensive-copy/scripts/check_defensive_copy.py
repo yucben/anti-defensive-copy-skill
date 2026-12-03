@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Low-false-positive checker for AI defensive copy (EN + ZH).
 
-Designed for websites, B2B/product pages, guides, landing pages, forms, and
-public announcements. Separates high-confidence ERROR gates (repeated
-disclaimers on the same page, defensive/legalistic wording in headings or short
-UI prompts, same-clause dilution of hard facts) from softer WARNING signals.
+Designed for websites, B2B/product pages, guides, landing pages, forms,
+public announcements, and GEO/RAG writing knowledge bases. Separates
+high-confidence ERROR gates (repeated disclaimers on the same page,
+defensive/legalistic wording in headings or short UI prompts, same-clause
+dilution of hard facts) from softer WARNING signals (single hedges, page
+meta-refusals, leaked internal review instructions, prohibition overload, and
+softener density).
 """
 from __future__ import annotations
 
@@ -43,6 +46,36 @@ LEGAL_PATH_RE = re.compile(
     re.IGNORECASE,
 )
 IGNORE_MARKER = "defensive-copy-ignore"
+IGNORE_START_LINE_RE = re.compile(r"^<!--\s*defensive-copy-ignore-start\s*-->$")
+IGNORE_END_LINE_RE = re.compile(r"^<!--\s*defensive-copy-ignore-end\s*-->$")
+IGNORE_COMMENT_BLOCK_RE = re.compile(r"^\s*defensive-copy-ignore-(start|end)\s*$")
+YAML_KEY_RE = re.compile(r"^[A-Za-z_][\w-]*\s*:")
+
+META_REFUSAL_RE = re.compile(
+    r"(?:本页不(?:写死?|锁定|承诺|公布|提供|公开)"
+    r"|不在(?:网站|网页|本页|页面|FAQ|此处)(?:写死?|承诺|公布|公开|列出)"
+    r"|此处不(?:公开|公布|列出)|暂不对外公开"
+    r"|\b(?:this\s+page\s+does\s+not\s+(?:lock|fix|hardcode|publish|promise|guarantee)"
+    r"|(?:is|are)\s+not\s+(?:fixed|locked|hardcoded|published)\s+on\s+this\s+page"
+    r"|not\s+(?:as\s+)?a\s+blanket\s+(?:website\s+)?(?:promise|guarantee|quote)"
+    r"|we\s+do\s+not\s+publish\s+(?:blanket|general|fixed|client)"
+    r"|no\s+general\s+[^.,;\n]{1,32}\s+is\s+approved"
+    r"|names?\s+are\s+not\s+published\s+here)\b)",
+    re.IGNORECASE,
+)
+
+INTERNAL_LEAK_RE = re.compile(
+    r"(?:(?:已由|经)负责人确认可公开"
+    r"|(?:严禁|不得)对外(?:表述|宣称|使用|宣传)"
+    r"|对外(?:引用|宣称|宣传)[^，。；\n]{0,8}?(?:须|必须|应|同步)(?:标注|限定|使用)"
+    r"|(?:（|\()注[:：]\s*(?:严禁|不得|对外)"
+    r"|下文不再逐条重复声明"
+    r"|(?:定位清白|严守[^，。；\n]{0,12}边界|严分[^，。；\n]{0,12}边界|远离(?:违规)?(?:隐患|处罚)|避罚单|不怕查验)"
+    r"|在本完整源文档之外"
+    r"|\b(?:owner-confirmed|approved\s+for\s+public\s+(?:use|release)"
+    r"|do\s+not\s+(?:claim|state|publish)\s+externally|for\s+internal\s+review\s+only)\b)",
+    re.IGNORECASE,
+)
 
 # Disclaimer themes: 1 mention in a page may be a legitimate compliance note;
 # >= repeat_limit mentions of the same theme on one page => ERROR.
@@ -50,16 +83,21 @@ DISCLAIMER_THEMES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "written_confirmation",
         re.compile(
-            r"(?:confirmed\s+(?:only\s+)?in\s+writing|written\s+(?:confirmation|agreement|project\s+agreement|quote\s+boundaries?)"
-            r"|以最终(?:书面)?(?:确认|报价|合同|协议)?为准|以书面(?:项目)?(?:协议|确认|报价)?为准|书面(?:逐项)?确认|具体以[^，。；]{0,12}合同为准)",
+            r"(?:\bconfirmed\s+(?:only\s+)?in\s+writing"
+            r"|\bconfirm(?:ed)?(?:\s+(?:a\s+|each\s+|your\s+)?(?:project-specific\s+|order-specific\s+)?[^.,;\n]{0,36})?\s+in\s+writing"
+            r"|\bwritten\s+(?:confirmation|agreement|project\s+agreement|quote\s+boundaries?)"
+            r"|以最终(?:书面)?(?:确认|报价|合同|协议)?为准|以书面(?:项目)?(?:协议|确认|报价)?为准"
+            r"|(?:逐(?:项目|单|项)|按项目)?书面(?:逐项)?确认|逐(?:项目|单|项)锁定"
+            r"|具体以[^，。；]{0,12}合同为准)",
             re.IGNORECASE,
         ),
     ),
     (
         "regulatory_non_endorsement",
         re.compile(
-            r"(?:不构成\s*(?:FDA|CE|NMPA|监管机构)\s*的?(?:批准|认证|背书)"
-            r"|does\s+not\s+(?:constitute|imply)\s+(?:FDA|regulatory)\s+approval|not\s+FDA\s+approved)",
+            r"(?:(?:不构成|不代表|不等同于)\s*(?:FDA|CE|NMPA|监管机构)\s*的?(?:批准|认证|背书)"
+            r"|\b(?:does\s+not\s+(?:constitute|imply)\s+|without\s+implying\s+|not\s+(?:an?\s+)?)(?:FDA|regulatory)\s+(?:approval|endorsement|certification)\b"
+            r"|\bnot\s+FDA\s+approved\b)",
             re.IGNORECASE,
         ),
     ),
@@ -80,16 +118,20 @@ DISCLAIMER_THEMES: tuple[tuple[str, re.Pattern[str]], ...] = (
             re.IGNORECASE,
         ),
     ),
+    ("meta_refusal", META_REFUSAL_RE),
 )
 
 CYA_HEDGE_RE = re.compile(
     r"(?:视具体情况而定|视项目(?:需求|复杂度|规模|情况)?而定|具体(?:取决于|以)[^，。；]{1,14}"
-    r"|以最终(?:书面)?(?:确认|报价|合同|协议)?为准|以实际(?:情况|报价|生产|审核)?为准|仅供参考|因(?:项目|方案|市场|场景|客户)而异"
+    r"|以最终(?:书面)?(?:确认|报价|合同|协议)?为准|以实际(?:情况|报价|生产|审核)?为准"
+    r"|以(?:现行证书原件|药监局公开记录|官方公开记录)为准|仅供参考|因(?:项目|方案|市场|场景|客户)而异"
+    r"|(?:逐(?:项目|单|项)|按项目)书面确认|逐(?:项目|单|项)锁定"
     r"|需根据[^，。；]{1,18}(?:确定|评估|确认|核定)"
     r"|\b(?:subject\s+to\s+(?:final\s+|written\s+)?(?:confirmation|review|approval|change|availability|evaluation)"
     r"|depending\s+on\s+(?:specific\s+|project\s+|your\s+|the\s+)?(?:requirements|scope|complexity|needs)"
     r"|may\s+vary|for\s+reference\s+only|where\s+applicable|as\s+applicable|case-by-case\s+basis"
-    r"|confirmed\s+(?:only\s+)?in\s+writing)\b)",
+    r"|confirmed\s+(?:only\s+)?in\s+writing"
+    r"|confirm(?:ed)?(?:\s+(?:a\s+|each\s+|your\s+)?(?:project-specific\s+|order-specific\s+)?[^.,;\n]{0,36})?\s+in\s+writing)\b)",
     re.IGNORECASE,
 )
 
@@ -113,6 +155,14 @@ SOFTENER_RE = re.compile(
     re.IGNORECASE,
 )
 
+PROHIBITION_RE = re.compile(
+    r"(?:严禁|绝不(?=宣称|承诺|使用|虚构|提及|宣传|夸大|保证)"
+    r"|(?<![舍恨巴怪免顾要记由])不得(?![不了超])"
+    r"|禁止(?:使用|宣称|宣传|提及|表述|出现)"
+    r"|\b(?:strictly\s+prohibited|must\s+not\s+(?:claim|state|use|mention)|never\s+(?:claim|state|promise))\b)",
+    re.IGNORECASE,
+)
+
 # Universal hard-fact patterns; pass --fact for domain-specific claims.
 DEFAULT_FACT_PATTERNS: tuple[str, ...] = (
     r"\bISO\s*\d{4,5}\b",
@@ -120,7 +170,7 @@ DEFAULT_FACT_PATTERNS: tuple[str, ...] = (
     r"\bGMPC\b",
     r"\bMOQ\b",
     r"\bSLA\b",
-    r"\d+(?:,\d{3})*\s*(?:万[支台件套份个]?|million(?:\s+units)?|billion)",
+    r"\d+(?:,\d{3})*\s*(?:万[支台件套份个]|million\s+units)",
     r"\d+\s*[-–]\s*\d+\s*(?:天|工作日|小时|days?|weeks?|hours?)",
 )
 
@@ -214,6 +264,7 @@ class _VisibleBlockParser(HTMLParser):
         self._buf: list[str] = []
         self._buf_is_hero = False
         self._ignored_comment = False
+        self._in_ignore_block = False
 
     def _flush(self) -> None:
         if not self._buf:
@@ -222,6 +273,8 @@ class _VisibleBlockParser(HTMLParser):
         is_hero = self._buf_is_hero
         self._buf = []
         self._buf_is_hero = False
+        if self._in_ignore_block:
+            return
         if self._ignored_comment:
             self._ignored_comment = False
             return
@@ -234,7 +287,11 @@ class _VisibleBlockParser(HTMLParser):
             self.main_blocks.append(blk)
 
     def handle_comment(self, data: str) -> None:
-        if IGNORE_MARKER in data:
+        m = IGNORE_COMMENT_BLOCK_RE.match(data)
+        if m:
+            self._flush()
+            self._in_ignore_block = m.group(1) == "start"
+        elif IGNORE_MARKER in data and not self._in_ignore_block:
             self._ignored_comment = True
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -272,30 +329,66 @@ class _VisibleBlockParser(HTMLParser):
             self.in_main = False
 
     def handle_data(self, data: str) -> None:
-        if self.skip_stack or not data:
+        if self.skip_stack or self._in_ignore_block or not data:
             return
         if not self._buf and self.hero_depth > 0:
             self._buf_is_hero = True
         self._buf.append(data)
 
 
-def _extract_html_blocks(raw_html: str) -> list[Block]:
+def _extract_html_blocks(raw_html: str) -> tuple[list[Block], bool]:
     parser = _VisibleBlockParser()
     parser.feed(raw_html)
     parser.close()
     parser._flush()
-    return parser.main_blocks if parser.has_main else parser.all_blocks
+    blocks = parser.main_blocks if parser.has_main else parser.all_blocks
+    return blocks, parser._in_ignore_block
 
 
-def _extract_markdown_blocks(raw_text: str) -> list[Block]:
+def _frontmatter_end_index(lines: list[str]) -> int:
+    """Return the 0-based line index after leading YAML frontmatter, or 0 if none."""
+    if not lines:
+        return 0
+    first = lines[0].lstrip("\ufeff").strip()
+    if first != "---":
+        return 0
+    max_scan = min(len(lines), 200)
+    saw_kv = False
+    for idx in range(1, max_scan):
+        stripped = lines[idx].strip()
+        if stripped in ("---", "..."):
+            return idx + 1 if saw_kv else 0
+        if not stripped or stripped.startswith(("#", "- ")):
+            continue
+        if YAML_KEY_RE.match(stripped):
+            saw_kv = True
+            continue
+        if lines[idx].startswith((" ", "\t")):
+            continue
+        return 0
+    return 0
+
+
+def _extract_markdown_blocks(raw_text: str) -> tuple[list[Block], bool]:
+    lines = raw_text.splitlines()
+    start_idx = _frontmatter_end_index(lines)
     blocks: list[Block] = []
     in_fence = False
-    for lineno, raw_line in enumerate(raw_text.splitlines(), start=1):
+    in_ignore_block = False
+    for lineno, raw_line in enumerate(lines[start_idx:], start=start_idx + 1):
         stripped = raw_line.strip()
         if stripped.startswith("```") or stripped.startswith("~~~"):
             in_fence = not in_fence
             continue
-        if in_fence or not stripped or IGNORE_MARKER in stripped:
+        if in_fence:
+            continue
+        if IGNORE_START_LINE_RE.match(stripped):
+            in_ignore_block = True
+            continue
+        if IGNORE_END_LINE_RE.match(stripped):
+            in_ignore_block = False
+            continue
+        if in_ignore_block or not stripped or IGNORE_MARKER in stripped:
             continue
         heading_match = re.match(r"^(#{1,2})\s+(.+)$", stripped)
         if heading_match:
@@ -305,7 +398,7 @@ def _extract_markdown_blocks(raw_text: str) -> list[Block]:
         cleaned = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", cleaned)
         if len(cleaned) >= 6:
             blocks.append(Block(text=cleaned, is_hero=False, line=lineno))
-    return blocks
+    return blocks, in_ignore_block
 
 
 def _extract_json_blocks(raw_text: str) -> list[Block]:
@@ -322,7 +415,8 @@ def _extract_json_blocks(raw_text: str) -> list[Block]:
     try:
         parsed = json.loads(raw_text)
     except json.JSONDecodeError:
-        return _extract_markdown_blocks(raw_text)
+        md_blocks, _ = _extract_markdown_blocks(raw_text)
+        return md_blocks
 
     def _walk(node: object) -> None:
         if isinstance(node, str) and len(node.strip()) >= 8 and IGNORE_MARKER not in node:
@@ -342,13 +436,23 @@ def _extract_json_blocks(raw_text: str) -> list[Block]:
     return blocks
 
 
-def extract_blocks(raw_text: str, source: str) -> list[Block]:
+def _extract_blocks_with_state(raw_text: str, source: str) -> tuple[list[Block], bool]:
     lower = source.lower()
-    if lower.endswith((".html", ".htm")) or lower.startswith(("http://", "https://")) or "<main" in raw_text.lower() or "<p>" in raw_text.lower():
+    if (
+        lower.endswith((".html", ".htm"))
+        or lower.startswith(("http://", "https://"))
+        or "<main" in raw_text.lower()
+        or "<p>" in raw_text.lower()
+    ):
         return _extract_html_blocks(raw_text)
     if lower.endswith(".json"):
-        return _extract_json_blocks(raw_text)
+        return _extract_json_blocks(raw_text), False
     return _extract_markdown_blocks(raw_text)
+
+
+def extract_blocks(raw_text: str, source: str) -> list[Block]:
+    blocks, _ = _extract_blocks_with_state(raw_text, source)
+    return blocks
 
 
 def is_legal_source(source: str) -> bool:
@@ -363,6 +467,7 @@ def analyze_text(
     repeat_limit: int = 2,
     softener_min_hits: int = 4,
     softener_density_limit: float = 3.0,
+    prohibition_min_hits: int = 6,
     extra_facts: Iterable[str] = (),
 ) -> DocumentReport:
     if not include_legal and is_legal_source(source):
@@ -375,7 +480,7 @@ def analyze_text(
             findings=[],
         )
 
-    blocks = extract_blocks(raw_text, source)
+    blocks, unterminated_ignore = _extract_blocks_with_state(raw_text, source)
     full_text = "\n".join(b.text for b in blocks)
     unit_count = _count_units(full_text)
 
@@ -386,6 +491,7 @@ def analyze_text(
     seen_keys: set[tuple[str, str, str]] = set()
     theme_hits: dict[str, list[tuple[str, str, int | None]]] = defaultdict(list)
     softener_counts: Counter[str] = Counter()
+    prohibition_counts: Counter[str] = Counter()
 
     def _add(f: Finding) -> None:
         key = (f.code, f.match.lower(), f.snippet)
@@ -449,6 +555,56 @@ def analyze_text(
                     )
                 )
 
+        for m in META_REFUSAL_RE.finditer(text):
+            snip = _snippet(text, m.start(), m.end())
+            if block.is_hero:
+                _add(
+                    Finding(
+                        severity="ERROR",
+                        code="HERO_DEFENSIVE",
+                        match=m.group(0),
+                        snippet=snip,
+                        line=block.line,
+                        suggestion="Remove page meta-refusal from heading/Hero; state what you provide and how to request project terms.",
+                    )
+                )
+            else:
+                _add(
+                    Finding(
+                        severity="WARNING",
+                        code="META_REFUSAL",
+                        match=m.group(0),
+                        snippet=snip,
+                        line=block.line,
+                        suggestion="Replace 'this page does not lock/publish' with positive scope ('provided with your project quote' / 'available on request').",
+                    )
+                )
+
+        for m in INTERNAL_LEAK_RE.finditer(text):
+            snip = _snippet(text, m.start(), m.end())
+            if block.is_hero:
+                _add(
+                    Finding(
+                        severity="ERROR",
+                        code="HERO_DEFENSIVE",
+                        match=m.group(0),
+                        snippet=snip,
+                        line=block.line,
+                        suggestion="Remove internal compliance/review phrasing from customer-facing heading.",
+                    )
+                )
+            else:
+                _add(
+                    Finding(
+                        severity="WARNING",
+                        code="INTERNAL_LEAK",
+                        match=m.group(0),
+                        snippet=snip,
+                        line=block.line,
+                        suggestion="Remove leaked internal review/editorial instruction or self-justification phrasing; state objective facts directly.",
+                    )
+                )
+
         for m in PREEMPT_DEFENSE_RE.finditer(text):
             _add(
                 Finding(
@@ -488,6 +644,9 @@ def analyze_text(
         for m in SOFTENER_RE.finditer(text):
             softener_counts[m.group(0).lower()] += 1
 
+        for m in PROHIBITION_RE.finditer(text):
+            prohibition_counts[m.group(0).lower()] += 1
+
     for theme, occurrences in theme_hits.items():
         unique_occ = []
         seen_occ: set[tuple[str, str]] = set()
@@ -520,6 +679,30 @@ def analyze_text(
                 match=f"{total_softeners} softeners ({density:.2f}/1k)",
                 snippet=top_str,
                 suggestion="Replace generic fluff/softeners with concrete specs, numbers, or inspection steps.",
+            )
+        )
+
+    total_prohibitions = sum(prohibition_counts.values())
+    if total_prohibitions >= prohibition_min_hits:
+        top_prohib = ", ".join(f"{k}({v}x)" for k, v in prohibition_counts.most_common(5))
+        _add(
+            Finding(
+                severity="WARNING",
+                code="PROHIBITION_OVERLOAD",
+                match=f"{total_prohibitions} negative prohibitions",
+                snippet=top_prohib,
+                suggestion="High concentration of negative prohibitions triggers Pink Elephant defensiveness; move redlines out of drafting/RAG context into a separate post-draft checklist.",
+            )
+        )
+
+    if unterminated_ignore:
+        _add(
+            Finding(
+                severity="WARNING",
+                code="UNTERMINATED_IGNORE_BLOCK",
+                match="defensive-copy-ignore-start without matching end",
+                snippet="<!-- defensive-copy-ignore-start -->",
+                suggestion="Close the block with a standalone <!-- defensive-copy-ignore-end --> line so trailing content is not silently skipped.",
             )
         )
 
@@ -621,7 +804,7 @@ def _format_text(reports: list[DocumentReport]) -> str:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="check-defensive-copy",
-        description="Detect AI defensive copy (repeated disclaimers, legalistic Hero/form prompts, diluted facts, and corporate fluff).",
+        description="Detect AI defensive copy (repeated disclaimers, legalistic Hero/form prompts, meta-refusals, internal leaks, diluted facts, prohibition overload, and corporate fluff).",
     )
     p.add_argument("paths", nargs="*", help="Local files or directories to scan.")
     p.add_argument(
@@ -644,6 +827,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--fact", action="append", default=[], help="Extra verified fact string to protect from dilution (repeatable).")
     p.add_argument("--repeat-limit", type=int, default=2, help="Same-theme disclaimers per page triggering ERROR (default: 2).")
     p.add_argument("--softener-min-hits", type=int, default=4, help="Softener hits per page triggering WARNING (default: 4).")
+    p.add_argument("--prohibition-min-hits", type=int, default=6, help="Strong prohibition hits per page triggering WARNING (default: 6).")
     p.add_argument("--include-legal", action="store_true", help="Do not skip privacy/terms/legal pages.")
     p.add_argument("--strict", action="store_true", help="Fail (exit 1) on WARNINGs as well as ERRORs.")
     p.add_argument("--warn-only", action="store_true", help="Always exit 0 (report-only mode).")
@@ -665,6 +849,7 @@ def main(argv: list[str] | None = None) -> int:
         "include_legal": args.include_legal,
         "repeat_limit": args.repeat_limit,
         "softener_min_hits": args.softener_min_hits,
+        "prohibition_min_hits": args.prohibition_min_hits,
         "extra_facts": args.fact,
     }
 

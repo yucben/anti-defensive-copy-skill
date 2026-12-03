@@ -2,49 +2,55 @@
 name: anti-defensive-copy
 description: >-
   Write, rewrite, or audit customer-facing copy (websites, B2B/product pages,
-  guides, landing pages, forms, and public announcements) with press-release
-  clarity instead of AI defensive hedging. Use when drafting public copy,
-  removing repeated disclaimers, legalistic tone, or corporate fluff, or
-  auditing existing pages and articles for AI defensive phrasing.
+  guides, FAQs, landing pages, forms) and AI/GEO writing knowledge bases with
+  press-release clarity instead of AI defensive hedging. Use when drafting
+  public copy, cleaning repeated disclaimers, page meta-refusals, or leaked
+  review jargon, or decoupling a writing knowledge base from compliance rules.
 ---
 
 # Anti-Defensive Copy (The Press-Release Principle)
 
-Customer-facing copy is a **product launch**, not a legal defense brief or an internal status log. Lead with the strongest verified advantage, state confirmed facts directly, and keep real commercial or regulatory boundaries in one clean home.
+Customer-facing copy is a **product launch**, not a legal defense brief or an internal audit log. Lead with the strongest verified advantage, state confirmed facts directly, and keep real commercial or regulatory boundaries in one clean home.
 
-## Workflow (Two-Pass Edit)
+When designing or auditing **GEO/RAG writing knowledge bases**, **multi-FAQ libraries**, or running a **deep semantic audit** beyond regex rules, read [`references/semantic-and-kb-audit.md`](references/semantic-and-kb-audit.md).
 
-1. **Lock the fact sheet before writing**: list verified figures, certifications, lead times, processes, and real constraints from the source of truth. Treat every verified item as a **direct claim**—state it in plain subject-verb-object form with zero softening adjectives.
-2. **Draft in operator voice (Pass 1)**: write as an experienced founder, factory director, or product lead speaking directly to a serious buyer.
-   - Open with the buyer's problem, your concrete edge, and verifiable proof.
+## Workflow (Two-Pass Edit + Two-Layer Gate)
+
+1. **Lock the fact sheet before writing**: list verified figures, certifications, lead times, workflows, and real constraints from the source of truth. State every verified item as a **direct claim** in plain subject-verb-object form. Require only proof fields that actually exist in the fact sheet so drafting never invents metrics or falls back to vague placeholders.
+2. **Draft in operator voice (Pass 1 — isolated from redline lists)**: write as an experienced founder, factory director, or product lead speaking directly to a serious buyer. Keep long negative prohibition tables and banned-word lists **out** of Pass 1 drafting context to prevent Pink Elephant hedging.
+   - Open with the buyer's problem, concrete edge, and verifiable proof; answer the question asked before noting scope.
    - Replace vague promises with concrete steps, specs, SLAs, or inspection checkpoints (e.g., replace "committed to quality" with "3-stage inspection and 24-month batch retention").
-   - Frame non-default conditions as clear scope, never as apologies or self-doubt ("Standard sampling ships in 7–10 days. Custom tooling schedules separately.").
-   - End on the buyer's strongest takeaway and next step; keep closings assertive rather than retreating into caveats.
-3. **Apply minimal compliance trim (Pass 2)**: inspect for genuinely overreaching claims (e.g., "100% guaranteed approval", "zero defects"). Fix an overreach by naming the actual test, standard, or workflow—not by injecting hedging adverbs ("typically", "relatively", "subject to").
+   - Frame non-default conditions as clear scope ("Standard sampling ships in 7–10 days. Custom tooling schedules separately.") and availability ("Project quotes provided on brief") rather than page meta-refusals.
+   - End on the buyer's strongest takeaway and concrete next step.
+3. **Apply minimal compliance trim (Pass 2 — separate from drafting)**: inspect for genuine statutory or factual overreach (e.g., "100% guaranteed approval", "zero defects").
+   - Fix overreach by naming the real test, standard, or workflow—never by adding hedging adverbs ("typically", "relatively") or inline parenthetical disclaimers mid-sentence.
+   - Separate **statutory redlines** from **reviewer conservatism bias**: when another model flags a verified, properly cited fact as "too bold", keep the fact and discard the unnecessary hedge.
 4. **Consolidate boundaries (`single-home boundary`)**:
-   - Place each necessary commercial or regulatory disclosure **once** in its proper home: a footnote, spec table note, FAQ entry, or dedicated legal/compliance section.
-   - Keep Hero headlines, H1/H2 headings, opening paragraphs, form helper text, and CTA buttons free of disclaimers and negative legal framing.
-5. **Run the automated gate and resolve findings**:
-   - Run `check-defensive-copy` (or `python3 <skill-dir>/scripts/check_defensive_copy.py` / `python <skill-dir>\scripts\check_defensive_copy.py` on Windows or when not on `PATH`; run `--help` for all flags) on every drafted or edited file, `--stdin`, or target URL.
-   - Fix **every `ERROR`** (repeated disclaimer across the same page, defensive/legalistic copy in Hero/heading/short UI prompt, or same-clause dilution of a hard fact) until the script exits `0`.
-   - Review every `WARNING` (single inline hedge, legalistic negation, pre-emptive meta-discourse, softener density): rewrite any instance that weakens conviction, and explicitly keep only disclosures required by law or buyer clarity.
+   - Place each necessary commercial or regulatory disclosure **once** in its proper home: a footnote, spec table note, dedicated FAQ entry, or legal page.
+   - State a non-claim only where the buyer asks that question—never volunteer unasked disclaimers across unrelated Q&As.
+   - Keep Hero headlines, H1/H2 headings, opening paragraphs, form helper text, and CTA buttons free of disclaimers, page meta-refusals, and internal review language.
+5. **Run two-layer verification**:
+   - **Layer 1 (Deterministic CLI gate)**: run `check-defensive-copy` (or `python3 <skill-dir>/scripts/check_defensive_copy.py`; run `--help` for flags) on every drafted or edited file, `--stdin`, or target URL. Fix **every `ERROR`** (`REPEAT_DISCLAIMER` — including ≥ 2 `META_REFUSAL` hits on one page — `HERO_DEFENSIVE`, `FACT_DILUTION`) until exit code is `0`, and audit every `WARNING` (`CYA_HEDGE`, `COMPLIANCE_TONE`, `META_REFUSAL`, `INTERNAL_LEAK`, `PREEMPT_DEFENSE`, `PROHIBITION_OVERLOAD`, `SOFTENER_DENSITY`, `UNTERMINATED_IGNORE_BLOCK`).
+   - **Layer 2 (Semantic audit for high-stakes copy, FAQ sets, or KBs)**: scripts cannot catch unsolicited self-defense, refusal-first openings, hollow tables, or subtle compliance anxiety. Follow [`references/semantic-and-kb-audit.md`](references/semantic-and-kb-audit.md) to run a tiered read-only review (`P0` vs `P1/P2`).
 
 ## Core Rewrite Patterns
 
 | Pattern | Defensive Copy (Rewrite This) | Press-Release Copy (Write This) |
 | --- | --- | --- |
-| Inline caveat repeat | Repeating "confirmed in writing" or "视具体情况而定" in every section | State default terms in the body; put one commercial note at the end |
+| Inline caveat repeat | Repeating "confirmed in writing" or "逐项目书面确认" in every section | State default terms in the body; put one commercial note at the end |
+| Page meta-refusal | "This page does not lock MOQ" / "本页不写死具体交期" | "Standard MOQ is 1,000 units/SKU; custom tooling schedules with your brief." |
+| Internal review leak | "The owner-confirmed wording..." / "严守普通备案边界，定位清白" | State the filing number, product tier, and test report directly |
+| Refusal-first Q&A | Opening a quote FAQ with "We cannot disclose past client names" | Open with the 4 inputs needed for an itemized quote; keep NDA terms in the NDA FAQ |
 | Legalistic form prompt | "您的选择不构成服务承诺，需待评估。" | "提交后，工程师会结合你的需求在 1 个工作日内给出评估方案。" |
 | Softened hard fact | "我们致力于提供大约 1,000 万件左右的相对稳定年产能" | "年产能 1,000 万件，12 条自动化产线稳定交付。" |
-| Pre-emptive apology | "虽然我们不打价格战，但致力于提供综合服务" | "专注合规出口与长期复购客户，全流程批次可追溯。" |
 | Vague guarantee | "全面保障产品品质 / comprehensive robust QC" | "来料检验、在线抽检与出厂全检三道关卡，留样可追溯。" |
 
 ## Self-Check Before Delivery
 
 Every drafted or edited artifact is done only when all of the following hold:
 
-- The opening establishes buyer value and concrete proof before mentioning scope or exceptions.
-- Every verified fact is stated directly without softening modifiers in the same clause.
-- Each necessary legal or commercial disclaimer appears at most once per page, placed in a footnote, FAQ, or dedicated compliance block—never repeated across body sections or placed in Hero/CTA/form prompts.
-- Every adjective and framing phrase earns its place; cutting it would lose concrete meaning.
-- `check-defensive-copy` passes with **0 `ERROR`s** on the final text, and every remaining `WARNING` (if any) has been deliberately audited.
+- Every opening answers the buyer's actual question with concrete proof before stating scope or exceptions.
+- Every verified fact is stated directly without same-clause softening modifiers or mid-sentence parenthetical disclaimers.
+- Each necessary legal or commercial disclosure or non-claim lives in one proper home—zero repetition across body sections, zero unprompted volunteering across unrelated FAQs, and zero Hero/CTA/form legal framing.
+- Zero leaked internal review instructions, self-justification slogans, or page meta-refusals remain in customer-facing text.
+- `check-defensive-copy` exits `0` (**0 `ERROR`s**) on the final text, every remaining `WARNING` has been audited, and high-stakes FAQ sets or writing KBs have passed a Layer 2 semantic audit.

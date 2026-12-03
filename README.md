@@ -2,7 +2,7 @@
 
 **消除 AI 商业文案里的免责复读、法务腔与空泛套话 —— 零依赖 Agent Skill + 命令行自检工具（支持中英双语）**
 
-[English README](README_EN.md) · [Skill 规范](skills/anti-defensive-copy/SKILL.md) · [检查脚本](skills/anti-defensive-copy/scripts/check_defensive_copy.py) · [中文快捷提示词](prompts/quick-prompt-zh.txt)
+[English README](README_EN.md) · [Skill 规范](skills/anti-defensive-copy/SKILL.md) · [知识库与语义审计手册](skills/anti-defensive-copy/references/semantic-and-kb-audit.md) · [检查脚本](skills/anti-defensive-copy/scripts/check_defensive_copy.py) · [中文快捷提示词](prompts/quick-prompt-zh.txt)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -29,6 +29,8 @@
 | 常见病灶 | 防御性文案（改写前） | 发布会原则（改写后） |
 | --- | --- | --- |
 | 免责复读 | 每段末尾重复写“以最终书面确认为准” <!-- defensive-copy-ignore --> | 正文直接写默认标准；文末用 1 句统一说明例外范围 |
+| 网站元拒答 | “本页不写死具体交期 / This page does not lock MOQ” <!-- defensive-copy-ignore --> | “标准贴牌 1,000 件起订，定制包材按方案排期。” |
+| 内部术语泄露 | “以下数字已由负责人确认可公开 / 严守边界定位清白” <!-- defensive-copy-ignore --> | 直接陈述备案证号、检测报告编号与交付流程 |
 | 表单法务腔 | “您的选择不构成服务承诺，需待评估。” <!-- defensive-copy-ignore --> | “提交后，工程师会结合你的需求在 1 个工作日内给出排产评估。” |
 | 事实被稀释 | “我们致力于提供大约 1,000 万件左右的相对稳定产能” <!-- defensive-copy-ignore --> | “年产能 1,000 万件，12 条自动化产线稳定交付。” |
 | 空泛保证 | “全方位保障产品品质 / comprehensive robust QC” <!-- defensive-copy-ignore --> | “来料检验、在线抽检与出厂全检三道关卡，每批留样 24 个月。” |
@@ -98,12 +100,12 @@ check-defensive-copy landing.md --fact "Class 100,000" --fact "99.95% SLA"
 ### 检查级别说明
 
 - **ERROR（默认非零退出码 `1`，适合门禁）**：
-  - `REPEAT_DISCLAIMER`：单页同主题免责复读 ≥ 2 次（合规声明保留 1 次放行，复读拦截）；
-  - `HERO_DEFENSIVE`：标题（H1/H2）或短表单提示语出现免责/法务否定；
+  - `REPEAT_DISCLAIMER`：单页同主题免责或网站元拒答复读 ≥ 2 次（合规声明保留 1 次放行，复读拦截）；
+  - `HERO_DEFENSIVE`：标题（H1/H2）或短表单提示语出现免责、法务否定、网站元拒答或内部审校术语；
   - `FACT_DILUTION`：同一子句内对硬事实叠加模糊缓冲词（不跨逗号，不误伤千分位数字和 FAQ 问句）。
 - **WARNING（软提示，加 `--strict` 才阻断）**：
-  - `CYA_HEDGE`、`COMPLIANCE_TONE`、`PREEMPT_DEFENSE`、`SOFTENER_DENSITY`（套话密度超阈值才报）。
-- **行内豁免**：在极少数确需保留法务原话的行加入 `<!-- defensive-copy-ignore -->` 即可跳过。
+  - `CYA_HEDGE`、`COMPLIANCE_TONE`、`META_REFUSAL`、`INTERNAL_LEAK`、`PREEMPT_DEFENSE`、`PROHIBITION_OVERLOAD`（写作知识库高频负面禁令“粉红大象”预警）、`SOFTENER_DENSITY`（套话密度超阈值才报）。
+- **豁免与分区**：自动跳过 Markdown 顶部的 YAML frontmatter；单行加 `<!-- defensive-copy-ignore -->`，区块（如单文件知识库的后台审校段）用 `<!-- defensive-copy-ignore-start -->` 与 `<!-- defensive-copy-ignore-end -->` 包裹即可跳过。
 
 ---
 

@@ -2,7 +2,7 @@
 
 **Eliminate AI defensive hedging, repeated disclaimers, and legalistic fluff from customer-facing copy — zero-dependency Agent Skill + CLI linter (EN + ZH).**
 
-[中文 README](README.md) · [SKILL.md](skills/anti-defensive-copy/SKILL.md) · [CLI Linter](skills/anti-defensive-copy/scripts/check_defensive_copy.py) · [English Quick Prompt](prompts/quick-prompt-en.txt)
+[中文 README](README.md) · [SKILL.md](skills/anti-defensive-copy/SKILL.md) · [KB & Semantic Audit Guide](skills/anti-defensive-copy/references/semantic-and-kb-audit.md) · [CLI Linter](skills/anti-defensive-copy/scripts/check_defensive_copy.py) · [English Quick Prompt](prompts/quick-prompt-en.txt)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -29,6 +29,8 @@ This repository pairs two layers:
 | Failure Mode | Defensive Copy | Press-Release Copy |
 | --- | --- | --- |
 | Repeated caveats | Repeating "confirmed in writing" in every section <!-- defensive-copy-ignore --> | State default terms in body; place one commercial note at the end |
+| Page meta-refusal | "This page does not lock MOQ" / "本页不写死具体交期" <!-- defensive-copy-ignore --> | "Standard MOQ is 1,000 units/SKU; custom tooling schedules with your brief." |
+| Internal review leak | "The owner-confirmed wording..." / "严守边界，定位清白" <!-- defensive-copy-ignore --> | State the filing number, product tier, and test report directly |
 | Legalistic prompt | "Your selection is not a binding commitment." <!-- defensive-copy-ignore --> | "Submit your brief and an engineer responds with a production plan within 1 business day." |
 | Diluted hard fact | "We strive to offer approximately 10 million units of relatively stable capacity." <!-- defensive-copy-ignore --> | "10 million units annual capacity across 12 automated lines." |
 | Hollow fluff | "Comprehensive, robust, seamless quality control" <!-- defensive-copy-ignore --> | "Incoming material checks, in-line sampling, 3-stage leak tests, and 24-month batch retention." |
@@ -98,12 +100,12 @@ check-defensive-copy landing.md --fact "Class 100,000" --fact "99.95% SLA"
 ### Rule Tiers
 
 - **ERROR (exits `1` by default)**:
-  - `REPEAT_DISCLAIMER`: same disclaimer theme repeated ≥ 2 times on one page (1 legal/commercial note passes; repetition fails).
-  - `HERO_DEFENSIVE`: disclaimer or legalistic negation inside `<h1>`/`<h2>`, Markdown `#`/`##`, or short UI/form prompt.
+  - `REPEAT_DISCLAIMER`: same disclaimer or page meta-refusal theme repeated ≥ 2 times on one page (1 legal/commercial note passes; repetition fails).
+  - `HERO_DEFENSIVE`: disclaimer, legalistic negation, page meta-refusal, or internal review leak inside `<h1>`/`<h2>`, Markdown `#`/`##`, or short UI/form prompt.
   - `FACT_DILUTION`: hedging modifier in the same clause as a verified fact (never crosses commas, respects thousands separators, skips FAQ questions).
 - **WARNING (advisory; fail with `--strict`)**:
-  - `CYA_HEDGE`, `COMPLIANCE_TONE`, `PREEMPT_DEFENSE`, and `SOFTENER_DENSITY`.
-- **Inline opt-out**: add `<!-- defensive-copy-ignore -->` on any line containing required verbatim legal text or negative examples.
+  - `CYA_HEDGE`, `COMPLIANCE_TONE`, `META_REFUSAL`, `INTERNAL_LEAK`, `PREEMPT_DEFENSE`, `PROHIBITION_OVERLOAD` (flags Pink Elephant prohibition overload in writing KBs), and `SOFTENER_DENSITY`.
+- **Opt-outs & zones**: leading Markdown YAML frontmatter is skipped automatically; use `<!-- defensive-copy-ignore -->` for single lines, or `<!-- defensive-copy-ignore-start -->` / `<!-- defensive-copy-ignore-end -->` around backend audit sections or documented examples.
 
 ---
 
