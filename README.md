@@ -39,16 +39,16 @@
 
 ### 方式一：直接复制网址发给你的 Agent 自动安装（推荐）
 
-把下面这句话直接发给 **Antigravity / Claude Code / Codex / Cursor**，Agent 会自动克隆仓库、装好 Skill 并配置全局 `check-defensive-copy` 命令：
+把下面这句话直接发给 **Antigravity / Claude Code / Codex / Cursor**，Agent 会自动克隆仓库、探测你电脑上的操作系统与 Agent 目录（Linux / macOS / Windows 均支持，Python 3.9+ 零依赖），完成安装与自检：
 
 ```text
-帮我安装这个 Skill 并配置它的全局检查命令：https://github.com/yucben/anti-defensive-copy-skill
+帮我安装这个 Skill 并配置它的检查命令：https://github.com/yucben/anti-defensive-copy-skill
 ```
 
-只要给它仓库地址，也可以只装 Skill：
+只想装到当前项目里（不改全局目录）：
 
 ```text
-安装这个 Skill：https://github.com/yucben/anti-defensive-copy-skill
+把这个 Skill 安装到当前项目：https://github.com/yucben/anti-defensive-copy-skill
 ```
 
 ### 方式二：网页版对话直接复制提示词
@@ -56,21 +56,23 @@
 无需安装任何工具，直接复制 [`prompts/quick-prompt-zh.txt`](prompts/quick-prompt-zh.txt)（[English](prompts/quick-prompt-en.txt)）贴到对话开头即可。
 
 <details>
-<summary>方式三：手动克隆与软链安装（可选）</summary>
+<summary>方式三：命令行自动探测安装 / 手动排查适配性（可选）</summary>
 
 ```bash
 git clone https://github.com/yucben/anti-defensive-copy-skill.git
 cd anti-defensive-copy-skill
 
-# 按使用的 Agent 工具选择软链目录
-ln -s "$(pwd)/skills/anti-defensive-copy" ~/.agents/skills/anti-defensive-copy
-ln -s "$(pwd)/skills/anti-defensive-copy" ~/.claude/skills/anti-defensive-copy
-ln -s "$(pwd)/skills/anti-defensive-copy" ~/.codex/skills/anti-defensive-copy
+# 先只读检查本机环境兼容性（OS / Python 版本 / 已安装的 Agent 目录 / CLI 自测）
+python3 scripts/install.py --check
 
-# 安装全局 CLI 命令（Python 3.10+，零外部依赖）
-chmod +x skills/anti-defensive-copy/scripts/check_defensive_copy.py
-ln -s "$(pwd)/skills/anti-defensive-copy/scripts/check_defensive_copy.py" ~/.local/bin/check-defensive-copy
+# 自动探测已安装的 Agent 目录并完成安装（Linux/macOS 建软链，Windows 自动安全复制 + 生成 .cmd）
+python3 scripts/install.py
+
+# 或仅安装到单个项目（例如接入团队仓库）
+python3 scripts/install.py --scope project --project-dir /path/to/your-project
 ```
+
+> Windows 上如未配置 `python3`，将命令中的 `python3` 替换为 `python` 或 `py -3` 即可。
 
 </details>
 
@@ -79,8 +81,8 @@ ln -s "$(pwd)/skills/anti-defensive-copy/scripts/check_defensive_copy.py" ~/.loc
 ## 命令行用法
 
 ```bash
-# 检查单个文件或整个目录
-check-defensive-copy path/to/article.md path/to/content/
+# 检查单个文件或整个目录（支持排除归档或法务目录）
+check-defensive-copy path/to/article.md path/to/content/ --exclude-path docs/archive
 
 # 管道自检（适合 AI 交稿前自查）
 cat draft.md | check-defensive-copy --stdin --format json

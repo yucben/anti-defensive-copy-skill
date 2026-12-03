@@ -39,16 +39,16 @@ This repository pairs two layers:
 
 ### Option 1: Send the Repo URL Directly to Your Agent (Recommended)
 
-Paste this message into **Antigravity / Claude Code / Codex / Cursor** to install both the Skill and the global `check-defensive-copy` CLI automatically:
+Paste this message into **Antigravity / Claude Code / Codex / Cursor**. Your agent will clone the repo, run `scripts/install.py` to auto-detect your OS (Linux / macOS / Windows, Python 3.9+, stdlib only) and installed agent directories, and verify the CLI:
 
 ```text
-Install this Skill and its global CLI linter for me: https://github.com/yucben/anti-defensive-copy-skill
+Install this Skill and its CLI linter for me: https://github.com/yucben/anti-defensive-copy-skill
 ```
 
-Or install the Skill only:
+Or install into a single project only:
 
 ```text
-Install this Skill: https://github.com/yucben/anti-defensive-copy-skill
+Install this Skill into the current project only: https://github.com/yucben/anti-defensive-copy-skill
 ```
 
 ### Option 2: Copy-Paste Prompt (No Agent Tool Required)
@@ -56,20 +56,23 @@ Install this Skill: https://github.com/yucben/anti-defensive-copy-skill
 Paste [`prompts/quick-prompt-en.txt`](prompts/quick-prompt-en.txt) ([中文](prompts/quick-prompt-zh.txt)) at the start of any web chat session.
 
 <details>
-<summary>Option 3: Manual Clone & Symlink (Optional)</summary>
+<summary>Option 3: Cross-Platform CLI Installer & Compatibility Check (Optional)</summary>
 
 ```bash
 git clone https://github.com/yucben/anti-defensive-copy-skill.git
 cd anti-defensive-copy-skill
 
-ln -s "$(pwd)/skills/anti-defensive-copy" ~/.agents/skills/anti-defensive-copy
-ln -s "$(pwd)/skills/anti-defensive-copy" ~/.claude/skills/anti-defensive-copy
-ln -s "$(pwd)/skills/anti-defensive-copy" ~/.codex/skills/anti-defensive-copy
+# Read-only compatibility check (OS, Python >= 3.9, detected agent dirs, CLI self-test)
+python3 scripts/install.py --check
 
-# Global CLI (Python 3.10+, stdlib only)
-chmod +x skills/anti-defensive-copy/scripts/check_defensive_copy.py
-ln -s "$(pwd)/skills/anti-defensive-copy/scripts/check_defensive_copy.py" ~/.local/bin/check-defensive-copy
+# Auto-detect agent dirs and install (symlinks on Linux/macOS; safe copy + .cmd shim on Windows)
+python3 scripts/install.py
+
+# Or install into one project only
+python3 scripts/install.py --scope project --project-dir /path/to/your-project
 ```
+
+> On Windows, replace `python3` with `python` or `py -3`.
 
 </details>
 
@@ -78,8 +81,8 @@ ln -s "$(pwd)/skills/anti-defensive-copy/scripts/check_defensive_copy.py" ~/.loc
 ## CLI Usage
 
 ```bash
-# Scan files or directories
-check-defensive-copy path/to/article.md docs/
+# Scan files or directories (exclude archive or legacy paths as needed)
+check-defensive-copy path/to/article.md docs/ --exclude-path docs/archive
 
 # Pipe drafted copy from stdin (JSON output for AI self-repair loops)
 cat draft.md | check-defensive-copy --stdin --format json

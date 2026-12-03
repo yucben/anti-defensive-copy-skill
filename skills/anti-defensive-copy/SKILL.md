@@ -25,7 +25,7 @@ Customer-facing copy is a **product launch**, not a legal defense brief or an in
    - Place each necessary commercial or regulatory disclosure **once** in its proper home: a footnote, spec table note, FAQ entry, or dedicated legal/compliance section.
    - Keep Hero headlines, H1/H2 headings, opening paragraphs, form helper text, and CTA buttons free of disclaimers and negative legal framing.
 5. **Run the automated gate and resolve findings**:
-   - Run `check-defensive-copy` (bundled at `scripts/check_defensive_copy.py`; run `--help` for all flags) on every drafted or edited file, `--stdin`, or target URL.
+   - Run `check-defensive-copy` (or `python3 <skill-dir>/scripts/check_defensive_copy.py` / `python <skill-dir>\scripts\check_defensive_copy.py` on Windows or when not on `PATH`; run `--help` for all flags) on every drafted or edited file, `--stdin`, or target URL.
    - Fix **every `ERROR`** (repeated disclaimer across the same page, defensive/legalistic copy in Hero/heading/short UI prompt, or same-clause dilution of a hard fact) until the script exits `0`.
    - Review every `WARNING` (single inline hedge, legalistic negation, pre-emptive meta-discourse, softener density): rewrite any instance that weakens conviction, and explicitly keep only disclosures required by law or buyer clarity.
 

@@ -535,20 +535,50 @@ def analyze_text(
     )
 
 
-def _iter_files(paths: Iterable[str]) -> list[Path]:
+def _configure_stdio() -> None:
+    """Force UTF-8 on Windows/non-UTF-8 consoles so CJK output never crashes."""
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
+def _matches_excluded_path(path: Path, patterns: Iterable[str]) -> bool:
+    norm = path.as_posix().lower()
+    for pat in patterns:
+        needle = pat.replace("\\", "/").strip().lower()
+        if needle and needle in norm:
+            return True
+    return False
+
+
+def _iter_files(paths: Iterable[str], exclude_paths: Iterable[str] = ()) -> list[Path]:
     collected: list[Path] = []
+    excludes = [p for p in exclude_paths if p.strip()]
     for raw in paths:
         p = Path(raw)
         if not p.exists():
             raise FileNotFoundError(f"Path not found: {raw}")
         if p.is_file():
-            collected.append(p)
+            if not _matches_excluded_path(p, excludes):
+                collected.append(p)
             continue
         for root, dirs, files in os.walk(p):
-            dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+            dirs[:] = [
+                d
+                for d in dirs
+                if d not in SKIP_DIRS and not _matches_excluded_path(Path(root) / d, excludes)
+            ]
             for name in sorted(files):
                 fp = Path(root) / name
-                if fp.suffix.lower() in SCAN_EXTS and ".min." not in name.lower():
+                if (
+                    fp.suffix.lower() in SCAN_EXTS
+                    and ".min." not in name.lower()
+                    and not _matches_excluded_path(fp, excludes)
+                ):
                     collected.append(fp)
     return collected
 
@@ -594,6 +624,12 @@ def build_parser() -> argparse.ArgumentParser:
         description="Detect AI defensive copy (repeated disclaimers, legalistic Hero/form prompts, diluted facts, and corporate fluff).",
     )
     p.add_argument("paths", nargs="*", help="Local files or directories to scan.")
+    p.add_argument(
+        "--exclude-path",
+        action="append",
+        default=[],
+        help="Exclude local files or directories whose path contains this substring (repeatable).",
+    )
     p.add_argument("--stdin", action="store_true", help="Read copy from stdin.")
     p.add_argument("--name", default="<stdin>", help="Label for --stdin input.")
     p.add_argument("--url", action="append", default=[], help="Live URL to fetch and scan (repeatable).")
@@ -616,6 +652,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    _configure_stdio()
     parser = build_parser()
     args = parser.parse_args(argv)
 
@@ -637,7 +674,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.paths:
         try:
-            files = _iter_files(args.paths)
+            files = _iter_files(args.paths, exclude_paths=args.exclude_path)
         except FileNotFoundError as exc:
             print(str(exc), file=sys.stderr)
             return 2

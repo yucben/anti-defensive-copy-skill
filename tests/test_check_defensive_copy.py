@@ -122,6 +122,28 @@ Q3：首次下单起订量（MOQ）一般是多少？
                 rc2 = checker.main([str(fp), "--fact", "Class 100,000", "--warn-only", "--format", "json"])
             self.assertEqual(rc2, 0)
 
+    def test_exclude_path_skips_matching_directories_and_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "docs" / "archive"
+            archive.mkdir(parents=True)
+            (archive / "old.md").write_text(
+                "Lead time is confirmed in writing. MOQ is confirmed in writing.\n",
+                encoding="utf-8",
+            )
+            (root / "docs" / "clean.md").write_text(
+                "Annual capacity of 10 million units across 12 lines.\n",
+                encoding="utf-8",
+            )
+
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                rc = checker.main([str(root), "--exclude-path", "docs/archive", "--format", "json"])
+            self.assertEqual(rc, 0)
+            payload = json.loads(out.getvalue())
+            self.assertEqual(len(payload["documents"]), 1)
+            self.assertTrue(payload["documents"][0]["source"].endswith("clean.md"))
+
 
 if __name__ == "__main__":
     unittest.main()
