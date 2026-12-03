@@ -28,12 +28,12 @@ This repository pairs two layers:
 
 | Failure Mode | Defensive Copy | Press-Release Copy |
 | --- | --- | --- |
-| Repeated caveats | Repeating "confirmed in writing" in every section <!-- defensive-copy-ignore --> | State default terms in body; place one commercial note at the end |
-| Page meta-refusal | "This page does not lock MOQ" / "本页不写死具体交期" <!-- defensive-copy-ignore --> | "Standard MOQ is 1,000 units/SKU; custom tooling schedules with your brief." |
-| Internal review leak | "The owner-confirmed wording..." / "严守边界，定位清白" <!-- defensive-copy-ignore --> | State the filing number, product tier, and test report directly |
-| Legalistic prompt | "Your selection is not a binding commitment." <!-- defensive-copy-ignore --> | "Submit your brief and an engineer responds with a production plan within 1 business day." |
-| Diluted hard fact | "We strive to offer approximately 10 million units of relatively stable capacity." <!-- defensive-copy-ignore --> | "10 million units annual capacity across 12 automated lines." |
-| Hollow fluff | "Comprehensive, robust, seamless quality control" <!-- defensive-copy-ignore --> | "Incoming material checks, in-line sampling, 3-stage leak tests, and 24-month batch retention." |
+| Repeated caveats | Repeating "subject to written confirmation" under every pricing tier <!-- defensive-copy-ignore --> | State standard pricing in the table; place one custom-plan note at the bottom |
+| Page meta-refusal | "This page does not lock onboarding timelines." <!-- defensive-copy-ignore --> | "Self-serve accounts start immediately; enterprise SSO deploys within 5 business days." |
+| Legalistic prompt | "Submitting this form is not a binding service commitment." <!-- defensive-copy-ignore --> | "Submit your details and a specialist replies within 1 business day to book a 15-minute demo." |
+| Diluted hard fact | "We strive to offer approximately 99.9% relatively stable uptime." <!-- defensive-copy-ignore --> | "99.95% measured uptime over the past 12 months on our public status page." |
+| Logical distancing & reframing | "Benchmarks only show lab speed and cannot prove real-world gains; it's not a shortcut, but a steadier workflow." <!-- defensive-copy-ignore --> | "Imports 100k CSV rows in 1.8 seconds with automatic resume on reconnect." |
+| Hollow fluff | "Comprehensive, robust, seamless data security" <!-- defensive-copy-ignore --> | "AES-256 encryption at rest, daily off-site backups, and annual SOC 2 Type II audits." |
 
 ---
 
