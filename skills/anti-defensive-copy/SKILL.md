@@ -30,7 +30,7 @@ When designing or auditing **GEO/RAG writing knowledge bases**, **multi-FAQ libr
    - State a non-claim only where the buyer asks that question—never volunteer unasked disclaimers across unrelated Q&As.
    - Keep Hero headlines, H1/H2 headings, opening paragraphs, form helper text, and CTA buttons free of disclaimers, page meta-refusals, and internal review language.
 5. **Run two-layer verification**:
-   - **Layer 1 (Deterministic CLI gate)**: run `check-defensive-copy` (or `python3 <skill-dir>/scripts/check_defensive_copy.py`; run `--help` for flags) on every drafted or edited file, `--stdin`, or target URL. Fix **every `ERROR`** (`REPEAT_DISCLAIMER` — including ≥ 2 `META_REFUSAL` hits on one page — `HERO_DEFENSIVE`, `FACT_DILUTION`) until exit code is `0`, and audit every `WARNING` (`CYA_HEDGE`, `COMPLIANCE_TONE`, `META_REFUSAL`, `INTERNAL_LEAK`, `PREEMPT_DEFENSE`, `PROHIBITION_OVERLOAD`, `SOFTENER_DENSITY`, `UNTERMINATED_IGNORE_BLOCK`).
+   - **Layer 1 (Deterministic CLI gate)**: run `check-defensive-copy` (or `python3 <skill-dir>/scripts/check_defensive_copy.py`; run `--help` for flags) on every drafted or edited file, `--stdin`, or target URL. Fix **every `ERROR`** (`REPEAT_DISCLAIMER` — including ≥ 2 `META_REFUSAL` hits on one page — `HERO_DEFENSIVE`, `FACT_DILUTION`) until exit code is `0`, and audit every `WARNING` (`CYA_HEDGE`, `COMPLIANCE_TONE`, `META_REFUSAL`, `INTERNAL_LEAK`, `PREEMPT_DEFENSE`, `NEGATION_REFRAME`, `PROHIBITION_OVERLOAD`, `SOFTENER_DENSITY`, `UNTERMINATED_IGNORE_BLOCK`).
    - **Layer 2 (Semantic audit for high-stakes copy, FAQ sets, or KBs)**: scripts cannot catch unsolicited self-defense, refusal-first openings, hollow tables, or subtle compliance anxiety. Follow [`references/semantic-and-kb-audit.md`](references/semantic-and-kb-audit.md) to run a tiered read-only review (`P0` vs `P1/P2`).
 
 ## Core Rewrite Patterns
@@ -41,6 +41,7 @@ When designing or auditing **GEO/RAG writing knowledge bases**, **multi-FAQ libr
 | Page meta-refusal | "This page does not lock MOQ" / "本页不写死具体交期" | "Standard MOQ is 1,000 units/SKU; custom tooling schedules with your brief." |
 | Internal review leak | "The owner-confirmed wording..." / "严守普通备案边界，定位清白" | State the filing number, product tier, and test report directly |
 | Refusal-first Q&A | Opening a quote FAQ with "We cannot disclose past client names" | Open with the 4 inputs needed for an itemized quote; keep NDA terms in the NDA FAQ |
+| Logical distancing & reframing | "该数据只能说明…不能证明…；更准确地说，它不是 X，而是 Y" | State what the verified test or product delivers directly without pre-emptive negation |
 | Legalistic form prompt | "您的选择不构成服务承诺，需待评估。" | "提交后，工程师会结合你的需求在 1 个工作日内给出评估方案。" |
 | Softened hard fact | "我们致力于提供大约 1,000 万件左右的相对稳定年产能" | "年产能 1,000 万件，12 条自动化产线稳定交付。" |
 | Vague guarantee | "全面保障产品品质 / comprehensive robust QC" | "来料检验、在线抽检与出厂全检三道关卡，留样可追溯。" |

@@ -136,15 +136,26 @@ CYA_HEDGE_RE = re.compile(
 )
 
 COMPLIANCE_TONE_RE = re.compile(
-    r"(?:不构成[^，。；]{0,16}(?:承诺|保证|要约|批准|认证)|不应(?:被)?视为|并不(?:代表|意味着|保证|等同于)|仅在(?:书面|正式)确认后"
+    r"(?:不构成[^，。；]{0,16}(?:承诺|保证|要约|批准|认证)|不应(?:被)?视为|仅在(?:书面|正式)确认后"
+    r"|不能(?:视为|当作|认定|断言|断定|推出|据此|证明|承诺)"
+    r"|无法(?:证明|说明)|不足以(?:证明|说明)|只能(?:说明|证明)"
+    r"|不能(?:仅凭|只凭|仅靠|只看|仅看|简单(?:地)?(?:把|将|认定|视为|归结|判断|划等号))"
+    r"|(?:并)?(?:不代表|不等于|不等同于|不意味着|不保证)"
     r"|\b(?:does\s+not\s+(?:constitute|imply|guarantee|replace)|should\s+not\s+be\s+(?:treated|construed|taken|viewed)\s+as"
     r"|not\s+intended\s+to\s+(?:replace|substitute|guarantee)|is\s+not\s+a\s+binding|non-binding|cannot\s+(?:be\s+)?guarantee[d]?|not\s+a\s+guarantee)\b)",
     re.IGNORECASE,
 )
 
 PREEMPT_DEFENSE_RE = re.compile(
-    r"(?:值得注意的是|需要说明的是|需要注意的是|不可否认|众所周知|不仅[^，。；]{2,24}而且|一方面[^，。；]{2,24}另一方面|虽然[^，。；]{2,30}但(?:是)?"
-    r"|\b(?:it\s+is\s+worth\s+noting|it\s+should\s+be\s+noted|having\s+said\s+that|not\s+only\s+.{3,60}?\s+but\s+also)\b)",
+    r"(?:值得注意的是|需要说明的是|需要注意的是|更准确地说|严格来说|不必然|不可否认|众所周知|不仅[^，。；]{2,24}而且|一方面[^，。；]{2,24}另一方面|虽然[^，。；]{2,30}但(?:是)?"
+    r"|\b(?:it\s+is\s+worth\s+noting|it\s+should\s+be\s+noted|more\s+accurately|having\s+said\s+that|not\s+only\s+.{3,60}?\s+but\s+also)\b)",
+    re.IGNORECASE,
+)
+
+NEGATION_REFRAME_RE = re.compile(
+    r"(?:(?:并)?不是[^，。；！？\n]{2,24}[，,]?\s*而是"
+    r"|并非[^，。；！？\n]{2,24}[，,]?\s*而是"
+    r"|\bit(?:'s|\s+is)\s+not\s+[^.,;!?\n]{2,40},?\s+but\s+(?:rather\s+)?)",
     re.IGNORECASE,
 )
 
@@ -470,6 +481,7 @@ def analyze_text(
     softener_min_hits: int = 4,
     softener_density_limit: float = 3.0,
     prohibition_min_hits: int = 6,
+    reframe_min_hits: int = 2,
     extra_facts: Iterable[str] = (),
 ) -> DocumentReport:
     if not include_legal and is_legal_source(source):
@@ -494,6 +506,7 @@ def analyze_text(
     theme_hits: dict[str, list[tuple[str, str, int | None]]] = defaultdict(list)
     softener_counts: Counter[str] = Counter()
     prohibition_counts: Counter[str] = Counter()
+    reframe_hits: list[tuple[str, str, int | None]] = []
 
     def _add(f: Finding) -> None:
         key = (f.code, f.match.lower(), f.snippet)
@@ -649,6 +662,9 @@ def analyze_text(
         for m in PROHIBITION_RE.finditer(text):
             prohibition_counts[m.group(0).lower()] += 1
 
+        for m in NEGATION_REFRAME_RE.finditer(text):
+            reframe_hits.append((m.group(0), _snippet(text, m.start(), m.end()), block.line))
+
     for theme, occurrences in theme_hits.items():
         unique_occ = []
         seen_occ: set[tuple[str, str]] = set()
@@ -694,6 +710,19 @@ def analyze_text(
                 match=f"{total_prohibitions} negative prohibitions",
                 snippet=top_prohib,
                 suggestion="High concentration of negative prohibitions triggers Pink Elephant defensiveness; move redlines out of drafting/RAG context into a separate post-draft checklist.",
+            )
+        )
+
+    if len(reframe_hits) >= reframe_min_hits:
+        sample_match, sample_snip, sample_line = reframe_hits[0]
+        _add(
+            Finding(
+                severity="WARNING",
+                code="NEGATION_REFRAME",
+                match=f"{len(reframe_hits)}x negation reframing (e.g. '{sample_match}')",
+                snippet=sample_snip,
+                line=sample_line,
+                suggestion="Repeated '不是…而是…' / 'not X, but Y' phrasing reads like defensive AI reframing; state what it IS directly.",
             )
         )
 
@@ -830,6 +859,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--repeat-limit", type=int, default=2, help="Same-theme disclaimers per page triggering ERROR (default: 2).")
     p.add_argument("--softener-min-hits", type=int, default=4, help="Softener hits per page triggering WARNING (default: 4).")
     p.add_argument("--prohibition-min-hits", type=int, default=6, help="Strong prohibition hits per page triggering WARNING (default: 6).")
+    p.add_argument("--reframe-min-hits", type=int, default=2, help="Repeated '不是…而是…' / 'not X, but Y' hits triggering WARNING (default: 2).")
     p.add_argument("--include-legal", action="store_true", help="Do not skip privacy/terms/legal pages.")
     p.add_argument("--strict", action="store_true", help="Fail (exit 1) on WARNINGs as well as ERRORs.")
     p.add_argument("--warn-only", action="store_true", help="Always exit 0 (report-only mode).")
@@ -852,6 +882,7 @@ def main(argv: list[str] | None = None) -> int:
         "repeat_limit": args.repeat_limit,
         "softener_min_hits": args.softener_min_hits,
         "prohibition_min_hits": args.prohibition_min_hits,
+        "reframe_min_hits": args.reframe_min_hits,
         "extra_facts": args.fact,
     }
 

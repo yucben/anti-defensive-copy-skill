@@ -104,7 +104,7 @@ check-defensive-copy landing.md --fact "Class 100,000" --fact "99.95% SLA"
   - `HERO_DEFENSIVE`: disclaimer, legalistic negation, page meta-refusal, or internal review leak inside `<h1>`/`<h2>`, Markdown `#`/`##`, or short UI/form prompt.
   - `FACT_DILUTION`: hedging modifier in the same clause as a verified fact (never crosses commas, respects thousands separators, skips FAQ questions).
 - **WARNING (advisory; fail with `--strict`)**:
-  - `CYA_HEDGE`, `COMPLIANCE_TONE`, `META_REFUSAL`, `INTERNAL_LEAK`, `PREEMPT_DEFENSE`, `PROHIBITION_OVERLOAD` (flags Pink Elephant prohibition overload in writing KBs), and `SOFTENER_DENSITY`.
+  - `CYA_HEDGE`, `COMPLIANCE_TONE` (including logical-distancing & evidence-downgrading disclaimers), `META_REFUSAL`, `INTERNAL_LEAK`, `PREEMPT_DEFENSE`, `NEGATION_REFRAME` (repeated "not X, but Y" / `不是…而是…` ≥ 2x per page), `PROHIBITION_OVERLOAD` (flags Pink Elephant prohibition overload in writing KBs), and `SOFTENER_DENSITY`. <!-- defensive-copy-ignore -->
 - **Opt-outs & zones**: leading Markdown YAML frontmatter is skipped automatically; use `<!-- defensive-copy-ignore -->` for single lines, or `<!-- defensive-copy-ignore-start -->` / `<!-- defensive-copy-ignore-end -->` around backend audit sections or documented examples.
 
 ---

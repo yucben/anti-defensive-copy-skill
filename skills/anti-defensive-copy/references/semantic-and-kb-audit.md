@@ -35,6 +35,7 @@ Deterministic scripts catch structural repeats and known phrases (`0 ERROR, 0 WA
 ### P1 / P2 — Optional Polish (Propose Clearly, Never Force)
 
 - **Double-hedged math or ranges**: adding `约` / `approximately` before a number that is already a range (`约 20–30 次`) or exact arithmetic (`80 ml ÷ 4 ml = 20 days`).
+- **Academic distancing & reframing crutches**: repeatedly downgrading real evidence (`只能说明 / 不能证明 / 不能仅凭 / 不等同于`) or leaning on `"不是……而是……"` / `"更准确地说"` instead of direct affirmative statements.
 - **Self-doubting qualifiers**: phrasing like `含公开的……证书` that subtly hints something is hidden; prefer `代表性持证含……`.
 - **Promotional over-reassurance**: repeating the same reassurance phrase (e.g., `zero deposit / 零风险`) 2–3 times inside a single short answer.
 

@@ -104,7 +104,7 @@ check-defensive-copy landing.md --fact "Class 100,000" --fact "99.95% SLA"
   - `HERO_DEFENSIVE`：标题（H1/H2）或短表单提示语出现免责、法务否定、网站元拒答或内部审校术语；
   - `FACT_DILUTION`：同一子句内对硬事实叠加模糊缓冲词（不跨逗号，不误伤千分位数字和 FAQ 问句）。
 - **WARNING（软提示，加 `--strict` 才阻断）**：
-  - `CYA_HEDGE`、`COMPLIANCE_TONE`、`META_REFUSAL`、`INTERNAL_LEAK`、`PREEMPT_DEFENSE`、`PROHIBITION_OVERLOAD`（写作知识库高频负面禁令“粉红大象”预警）、`SOFTENER_DENSITY`（套话密度超阈值才报）。
+  - `CYA_HEDGE`、`COMPLIANCE_TONE`（含 `不能证明 / 只能说明 / 不能视为 / 不等于 / 不能仅凭` 等逻辑撇清腔）、`META_REFUSAL`、`INTERNAL_LEAK`、`PREEMPT_DEFENSE`（含 `更准确地说 / 严格来说 / 不必然`）、`NEGATION_REFRAME`（单页复读 ≥ 2 次 `不是…而是…` / `并非…而是…`）、`PROHIBITION_OVERLOAD`（写作知识库高频负面禁令“粉红大象”预警）、`SOFTENER_DENSITY`（套话密度超阈值才报）。 <!-- defensive-copy-ignore -->
 - **豁免与分区**：自动跳过 Markdown 顶部的 YAML frontmatter；单行加 `<!-- defensive-copy-ignore -->`，区块（如单文件知识库的后台审校段）用 `<!-- defensive-copy-ignore-start -->` 与 `<!-- defensive-copy-ignore-end -->` 包裹即可跳过。
 
 ---

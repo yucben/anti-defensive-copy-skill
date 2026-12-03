@@ -229,6 +229,43 @@ The owner-confirmed wording for our QC checkpoints is shown below.
         self.assertIn("PROHIBITION_OVERLOAD", [f.code for f in rep.findings])
         self.assertEqual(rep.errors, 0)
 
+    def test_logical_distancing_and_negation_reframing_detection(self) -> None:
+        distancing = """
+# 实测说明
+
+该报告只能说明实验室表现，不能证明实际交付能力，也不能仅凭单一指标下结论，备案不等于批准，更准确地说只是参考。
+"""
+        rep_dist = checker.analyze_text(distancing, "distancing.md")
+        codes = [f.code for f in rep_dist.findings]
+        self.assertIn("COMPLIANCE_TONE", codes)
+        self.assertIn("PREEMPT_DEFENSE", codes)
+        self.assertEqual(rep_dist.errors, 0)
+
+        single_reframe = "# 产品定位\n\n这款设备不是拼低价，而是专注长期稳定运行。\n"
+        rep_one = checker.analyze_text(single_reframe, "one.md")
+        self.assertNotIn("NEGATION_REFRAME", [f.code for f in rep_one.findings])
+        self.assertEqual(rep_one.errors, 0)
+
+        repeated_reframe = """
+# 产品定位
+
+这款方案不是拼低价，而是专注长期稳定运行。
+它并非单一组件，而是模块化交付体系。
+"""
+        rep_two = checker.analyze_text(repeated_reframe, "two.md")
+        self.assertIn("NEGATION_REFRAME", [f.code for f in rep_two.findings])
+        self.assertEqual(rep_two.errors, 0)
+
+        en_reframe = """
+# Positioning
+
+It's not a cheap shortcut, but a repeatable workflow.
+It is not a generic kit, but a calibrated system.
+"""
+        rep_en = checker.analyze_text(en_reframe, "en.md")
+        self.assertIn("NEGATION_REFRAME", [f.code for f in rep_en.findings])
+        self.assertEqual(rep_en.errors, 0)
+
     def test_yaml_frontmatter_and_block_ignore_markers_are_skipped(self) -> None:
         doc = """---
 title: B2B Knowledge Base
