@@ -96,7 +96,7 @@ DISCLAIMER_THEMES: tuple[tuple[str, re.Pattern[str]], ...] = (
         "regulatory_non_endorsement",
         re.compile(
             r"(?:(?:不构成|不代表|不等同于)\s*(?:FDA|CE|NMPA|监管机构)\s*的?(?:批准|认证|背书)"
-            r"|\b(?:does\s+not\s+(?:constitute|imply)\s+|without\s+implying\s+|not\s+(?:an?\s+)?)(?:FDA|regulatory)\s+(?:approval|endorsement|certification)\b"
+            r"|\b(?:does\s+not\s+(?:constitute|imply)\s+(?:an?\s+)?|without\s+implying\s+(?:an?\s+)?|not\s+(?:an?\s+)?)(?:FDA|regulatory)\s+(?:approval|endorsement|certification)\b"
             r"|\bnot\s+FDA\s+approved\b)",
             re.IGNORECASE,
         ),
@@ -157,7 +157,7 @@ SOFTENER_RE = re.compile(
 
 PROHIBITION_RE = re.compile(
     r"(?:严禁|绝不(?=宣称|承诺|使用|虚构|提及|宣传|夸大|保证)"
-    r"|(?<![舍恨巴怪免顾要记由])不得(?![不了超])"
+    r"|(?<![舍恨巴怪免顾要记由笑迫弹之])不得(?![不了超已而])"
     r"|禁止(?:使用|宣称|宣传|提及|表述|出现)"
     r"|\b(?:strictly\s+prohibited|must\s+not\s+(?:claim|state|use|mention)|never\s+(?:claim|state|promise))\b)",
     re.IGNORECASE,
@@ -170,7 +170,7 @@ DEFAULT_FACT_PATTERNS: tuple[str, ...] = (
     r"\bGMPC\b",
     r"\bMOQ\b",
     r"\bSLA\b",
-    r"\d+(?:,\d{3})*\s*(?:万[支台件套份个]|million\s+units)",
+    r"\d+(?:,\d{3})*\s*(?:万[支台件套]|million\s+units)",
     r"\d+\s*[-–]\s*\d+\s*(?:天|工作日|小时|days?|weeks?|hours?)",
 )
 
@@ -438,6 +438,10 @@ def _extract_json_blocks(raw_text: str) -> list[Block]:
 
 def _extract_blocks_with_state(raw_text: str, source: str) -> tuple[list[Block], bool]:
     lower = source.lower()
+    if lower.endswith((".md", ".mdx", ".txt")):
+        return _extract_markdown_blocks(raw_text)
+    if lower.endswith(".json"):
+        return _extract_json_blocks(raw_text), False
     if (
         lower.endswith((".html", ".htm"))
         or lower.startswith(("http://", "https://"))
@@ -445,8 +449,6 @@ def _extract_blocks_with_state(raw_text: str, source: str) -> tuple[list[Block],
         or "<p>" in raw_text.lower()
     ):
         return _extract_html_blocks(raw_text)
-    if lower.endswith(".json"):
-        return _extract_json_blocks(raw_text), False
     return _extract_markdown_blocks(raw_text)
 
 

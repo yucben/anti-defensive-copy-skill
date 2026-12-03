@@ -82,12 +82,30 @@ Stage 3: 逐项目书面确认打样节点。
         doc = """
 # US Market Export
 
-Facility registration does not constitute FDA approval.
-Product listing proceeds without implying FDA approval.
+Facility registration does not constitute an FDA approval.
+Product listing proceeds without implying an FDA approval.
 """
         rep = checker.analyze_text(doc, "export.md")
         self.assertIn("REPEAT_DISCLAIMER", [f.code for f in rep.findings])
         self.assertGreaterEqual(rep.errors, 1)
+
+    def test_markdown_with_inline_html_tag_stays_in_markdown_parser(self) -> None:
+        doc = """
+# HTML Examples
+
+Use `<p>` tags cleanly and avoid `<!-- defensive-copy-ignore-start -->` inline.
+
+```html
+<p>Lead time is confirmed in writing. MOQ is confirmed in writing.</p>
+```
+
+Lead time is confirmed in writing.
+MOQ is confirmed in writing.
+"""
+        rep = checker.analyze_text(doc, "html-guide.md")
+        codes = [f.code for f in rep.findings]
+        self.assertIn("REPEAT_DISCLAIMER", codes)
+        self.assertNotIn("UNTERMINATED_IGNORE_BLOCK", codes)
 
     def test_inline_and_fenced_ignore_markers_do_not_silence_doc_and_unterminated_warns(self) -> None:
         inline_doc = """
@@ -122,13 +140,14 @@ Lead time is confirmed in writing.
     def test_market_estimates_and_chinese_idioms_and_hr_rules_do_not_false_positive(self) -> None:
         safe_estimates = """
 The global skincare market is estimated at 50 billion dollars, serving around 2 million users.
-通常 5 万次访问中约有稳定转化。
+通常 5 万次访问中约有稳定转化，面向约 300 万个用户和大约 10 万份调研样本。
 """
         rep_est = checker.analyze_text(safe_estimates, "market.md")
         self.assertEqual(rep_est.errors, 0)
 
         safe_idioms = """
-客户舍不得换供应商，怪不得复购率高，不得不说工艺稳定，恨不得立刻下单，巴不得马上发货，我们对品质绝不妥协，重金属不得超过 10 ppm。
+客户舍不得换供应商，怪不得复购率高，不得不说工艺稳定，恨不得立刻下单，巴不得马上发货，
+令人哭笑不得的旧方案迫不得已换掉，结果不得而知但动弹不得，大家求之不得，我们对品质绝不妥协，重金属不得超过 10 ppm。
 """
         rep_idiom = checker.analyze_text(safe_idioms, "idiom.md")
         self.assertNotIn("PROHIBITION_OVERLOAD", [f.code for f in rep_idiom.findings])
