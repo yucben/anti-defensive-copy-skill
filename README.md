@@ -37,28 +37,42 @@
 
 ## 快速安装
 
-### 1. 安装 Skill（Antigravity / Claude Code / Codex / Cursor）
+### 方式一：直接复制网址发给你的 Agent 自动安装（推荐）
+
+把下面这句话直接发给 **Antigravity / Claude Code / Codex / Cursor**，Agent 会自动克隆仓库、装好 Skill 并配置全局 `check-defensive-copy` 命令：
+
+```text
+帮我安装这个 Skill 并配置它的全局检查命令：https://github.com/yucben/anti-defensive-copy-skill
+```
+
+只要给它仓库地址，也可以只装 Skill：
+
+```text
+安装这个 Skill：https://github.com/yucben/anti-defensive-copy-skill
+```
+
+### 方式二：网页版对话直接复制提示词
+
+无需安装任何工具，直接复制 [`prompts/quick-prompt-zh.txt`](prompts/quick-prompt-zh.txt)（[English](prompts/quick-prompt-en.txt)）贴到对话开头即可。
+
+<details>
+<summary>方式三：手动克隆与软链安装（可选）</summary>
 
 ```bash
 git clone https://github.com/yucben/anti-defensive-copy-skill.git
 cd anti-defensive-copy-skill
 
-# 按你使用的 Agent 工具任选（或全部）软链安装
+# 按使用的 Agent 工具选择软链目录
 ln -s "$(pwd)/skills/anti-defensive-copy" ~/.agents/skills/anti-defensive-copy
 ln -s "$(pwd)/skills/anti-defensive-copy" ~/.claude/skills/anti-defensive-copy
 ln -s "$(pwd)/skills/anti-defensive-copy" ~/.codex/skills/anti-defensive-copy
-```
 
-### 2. 安装全局命令行工具 `check-defensive-copy`（Python 3.10+，零外部依赖）
-
-```bash
+# 安装全局 CLI 命令（Python 3.10+，零外部依赖）
 chmod +x skills/anti-defensive-copy/scripts/check_defensive_copy.py
 ln -s "$(pwd)/skills/anti-defensive-copy/scripts/check_defensive_copy.py" ~/.local/bin/check-defensive-copy
 ```
 
-### 3. 复制即用提示词（网页版对话直接用）
-
-无需安装任何工具，直接复制 [`prompts/quick-prompt-zh.txt`](prompts/quick-prompt-zh.txt)（[English](prompts/quick-prompt-en.txt)）贴到对话开头即可。
+</details>
 
 ---
 

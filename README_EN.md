@@ -37,7 +37,26 @@ This repository pairs two layers:
 
 ## Quick Start
 
-### 1. Install the Skill (Antigravity / Claude Code / Codex / Cursor)
+### Option 1: Send the Repo URL Directly to Your Agent (Recommended)
+
+Paste this message into **Antigravity / Claude Code / Codex / Cursor** to install both the Skill and the global `check-defensive-copy` CLI automatically:
+
+```text
+Install this Skill and its global CLI linter for me: https://github.com/yucben/anti-defensive-copy-skill
+```
+
+Or install the Skill only:
+
+```text
+Install this Skill: https://github.com/yucben/anti-defensive-copy-skill
+```
+
+### Option 2: Copy-Paste Prompt (No Agent Tool Required)
+
+Paste [`prompts/quick-prompt-en.txt`](prompts/quick-prompt-en.txt) ([中文](prompts/quick-prompt-zh.txt)) at the start of any web chat session.
+
+<details>
+<summary>Option 3: Manual Clone & Symlink (Optional)</summary>
 
 ```bash
 git clone https://github.com/yucben/anti-defensive-copy-skill.git
@@ -46,18 +65,13 @@ cd anti-defensive-copy-skill
 ln -s "$(pwd)/skills/anti-defensive-copy" ~/.agents/skills/anti-defensive-copy
 ln -s "$(pwd)/skills/anti-defensive-copy" ~/.claude/skills/anti-defensive-copy
 ln -s "$(pwd)/skills/anti-defensive-copy" ~/.codex/skills/anti-defensive-copy
-```
 
-### 2. Install the Global CLI (`check-defensive-copy`, Python 3.10+, stdlib only)
-
-```bash
+# Global CLI (Python 3.10+, stdlib only)
 chmod +x skills/anti-defensive-copy/scripts/check_defensive_copy.py
 ln -s "$(pwd)/skills/anti-defensive-copy/scripts/check_defensive_copy.py" ~/.local/bin/check-defensive-copy
 ```
 
-### 3. Copy-Paste Prompt (No Agent Tool Required)
-
-Paste [`prompts/quick-prompt-en.txt`](prompts/quick-prompt-en.txt) ([中文](prompts/quick-prompt-zh.txt)) at the start of any web chat session.
+</details>
 
 ---
 
