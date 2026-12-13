@@ -20,7 +20,7 @@ AI-drafted websites, B2B product pages, buyer guides, and form prompts routinely
 This repository pairs two layers:
 
 1. **Agent Skill (upstream writing discipline)**: locks verified facts first, writes in direct operator voice, replaces vague promises with concrete checkpoints, and consolidates required boundaries into one footnote or FAQ entry.
-2. **Zero-Dependency Python 3 CLI (`check-defensive-copy`)**: scans local files, directories, `--stdin`, live URLs, and XML sitemaps. High-confidence **ERROR** gates block repeated disclaimers, legalistic headings/prompts, and same-clause fact dilution, while automatically exempting `privacy`/`terms`/`legal` pages and hidden DOM blobs.
+2. **Zero-Dependency Python 3 CLI (`check-defensive-copy`)**: scans local files, directories, `--stdin`, live URLs, and XML sitemaps. High-confidence **ERROR** gates block repeated disclaimers, legalistic headings/prompts, hard non-endorsement disclaimers, and same-clause fact dilution, while automatically exempting `privacy`/`terms`/`legal` pages and hidden DOM blobs. <!-- defensive-copy-ignore -->
 
 ---
 
@@ -100,11 +100,12 @@ check-defensive-copy landing.md --fact "Class 100,000" --fact "99.95% SLA"
 ### Rule Tiers
 
 - **ERROR (exits `1` by default)**:
-  - `REPEAT_DISCLAIMER`: same disclaimer or page meta-refusal theme repeated ≥ 2 times on one page (1 legal/commercial note passes; repetition fails).
+  - `REPEAT_DISCLAIMER`: same disclaimer or page meta-refusal theme repeated ≥ 2 times on one page.
   - `HERO_DEFENSIVE`: disclaimer, legalistic negation, page meta-refusal, or internal review leak inside `<h1>`/`<h2>`, Markdown `#`/`##`, or short UI/form prompt.
+  - `HARD_DISCLAIMER`: legalistic non-endorsement / non-commitment disclaimers on non-legal commercial pages (e.g. `does not constitute/imply ... approval/endorsement/warranty`, `不构成…批准/认证/背书/承诺`; `privacy/terms/legal` pages remain exempt). <!-- defensive-copy-ignore -->
   - `FACT_DILUTION`: hedging modifier in the same clause as a verified fact (never crosses commas, respects thousands separators, skips FAQ questions).
 - **WARNING (advisory; fail with `--strict`)**:
-  - `CYA_HEDGE`, `COMPLIANCE_TONE` (including logical-distancing & evidence-downgrading disclaimers), `META_REFUSAL`, `INTERNAL_LEAK`, `PREEMPT_DEFENSE`, `NEGATION_REFRAME` (repeated "not X, but Y" / `不是…而是…` ≥ 2x per page), `PROHIBITION_OVERLOAD` (flags Pink Elephant prohibition overload in writing KBs), and `SOFTENER_DENSITY`. <!-- defensive-copy-ignore -->
+  - `CYA_HEDGE`, `COMPLIANCE_TONE` (including logical-distancing & evidence-downgrading disclaimers), `META_REFUSAL`, `INTERNAL_LEAK` (including unresolved `TODO:`/`TBD:`/CN placeholders and internal review tool mentions), `PREEMPT_DEFENSE`, `NEGATION_REFRAME` (repeated "not X, but Y" / `不是…而是…` ≥ 2x per page), `PROHIBITION_OVERLOAD` (flags Pink Elephant prohibition overload in writing KBs), and `SOFTENER_DENSITY`. <!-- defensive-copy-ignore -->
 - **Opt-outs & zones**: leading Markdown YAML frontmatter is skipped automatically; use `<!-- defensive-copy-ignore -->` for single lines, or `<!-- defensive-copy-ignore-start -->` / `<!-- defensive-copy-ignore-end -->` around backend audit sections or documented examples.
 
 ---
@@ -137,8 +138,9 @@ Inspired by the academic "Press-Release Principle" in [Adkid-Zephyr/anti-defensi
 
 | Date | Milestone | Highlights |
 | --- | --- | --- |
+| 2026-12-13 | `v1.3` | Added `HARD_DISCLAIMER` (`ERROR` on non-legal pages for EN/ZH non-endorsement & non-commitment disclaimers while keeping legal pages exempt) and expanded `INTERNAL_LEAK` to catch unresolved `TODO:`/`TBD:`/CN placeholders and internal review tool leaks | <!-- defensive-copy-ignore -->
 | 2026-12-03 | `v1.2` | Added `META_REFUSAL`, `INTERNAL_LEAK`, `PROHIBITION_OVERLOAD`, logical-distancing phrases, `NEGATION_REFRAME`, YAML frontmatter skipping, block ignore markers, and the KB & semantic audit guide |
 | 2026-12-03 | `v1.1` | Added cross-OS auto-detecting installer (Linux / macOS / Windows), UTF-8 stdio handling, `--exclude-path`, and 5-target GitHub Actions CI matrix |
-| 2026-12-03 | `v1.0` | Initial MIT release of the `anti-defensive-copy` Skill, zero-dependency EN/ZH `check-defensive-copy` CLI, and quick copy-paste prompts |
+| 2026-12-03 | `v1.0` | Initial MIT release of the `anti-defensive-copy` Skill, zero-dependency EN/ZH `check-defensive-copy` CLI, and quick copy-paste prompts | <!-- defensive-copy-ignore -->
 
 [![Star History Chart](https://api.star-history.com/svg?repos=yucben/anti-defensive-copy-skill&type=Date)](https://www.star-history.com/#yucben/anti-defensive-copy-skill&Date)

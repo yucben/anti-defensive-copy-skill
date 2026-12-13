@@ -56,15 +56,50 @@ Stage 3: 逐项目书面确认打样节点。
         self.assertIn("CYA_HEDGE", codes)
         self.assertGreaterEqual(rep.errors, 1)
 
-    def test_single_fda_compliance_disclosure_is_not_an_error(self) -> None:
+    def test_single_fda_non_endorsement_disclaimer_is_error_on_commercial_page_and_exempt_on_legal_page(self) -> None:
         doc = """
 # 出口合规说明
 
-工厂已完成 MoCRA 设施注册。注册与产品列名不构成 FDA 批准或背书。
+工厂已完成 MoCRA 设施注册。注册与产品列名不构成 FDA 的批准、认证或背书。
 """
         rep = checker.analyze_text(doc, "compliance.md")
-        self.assertEqual(rep.errors, 0)
-        self.assertNotIn("REPEAT_DISCLAIMER", [f.code for f in rep.findings])
+        codes = [f.code for f in rep.findings]
+        self.assertIn("HARD_DISCLAIMER", codes)
+        self.assertEqual(rep.errors, 1)
+        self.assertNotIn("REPEAT_DISCLAIMER", codes)
+
+        en_doc = "# US Export\n\nFacility registration does not constitute an FDA approval or endorsement.\n"
+        rep_en = checker.analyze_text(en_doc, "export-guide.md")
+        self.assertIn("HARD_DISCLAIMER", [f.code for f in rep_en.findings])
+        self.assertEqual(rep_en.errors, 1)
+
+        rep_legal = checker.analyze_text(doc, "https://example.com/legal/compliance/")
+        self.assertEqual(rep_legal.zone, "EXEMPT_LEGAL")
+        self.assertEqual(rep_legal.errors, 0)
+
+    def test_hard_disclaimer_boundaries_plurals_possessives_and_subordinate_clauses(self) -> None:
+        # Must not cross ASCII comma into a positive certification claim
+        rep_comma = checker.analyze_text("# 材质说明\n\n本材料不构成危险, 产品已经通过认证。\n", "material.md")
+        self.assertEqual(rep_comma.errors, 0)
+        self.assertNotIn("HARD_DISCLAIMER", [f.code for f in rep_comma.findings])
+
+        # Must catch English plurals ('any warranties') and possessives ("FDA's approval")
+        for sample in (
+            "# Compliance\n\nThis registration does not constitute any warranties or guarantees.\n",
+            "# Compliance\n\nThis registration does not constitute FDA's approval.\n",
+        ):
+            rep_en = checker.analyze_text(sample, "export.md")
+            self.assertIn("HARD_DISCLAIMER", [f.code for f in rep_en.findings], sample)
+            self.assertEqual(rep_en.errors, 1, sample)
+
+        # Must keep ordinary subordinate reasoning as soft COMPLIANCE_TONE warning, not HARD_DISCLAIMER
+        rep_sub = checker.analyze_text(
+            "# Notes\n\nRegistration does not imply that certification is unnecessary.\n",
+            "notes.md",
+        )
+        self.assertEqual(rep_sub.errors, 0)
+        self.assertIn("COMPLIANCE_TONE", [f.code for f in rep_sub.findings])
+        self.assertNotIn("HARD_DISCLAIMER", [f.code for f in rep_sub.findings])
 
     def test_triple_fda_disclosure_triggers_repeat_error(self) -> None:
         doc = """
@@ -213,6 +248,28 @@ The owner-confirmed wording for our QC checkpoints is shown below.
         leaks = [f for f in rep.findings if f.code == "INTERNAL_LEAK"]
         self.assertGreaterEqual(len(leaks), 4)
         self.assertEqual(rep.errors, 0)
+
+    def test_unresolved_placeholders_and_internal_review_tooling_leaks(self) -> None:
+        leaky = """
+# 发布说明
+
+本次更新修改了脚本（【待按实际 git diff 填入具体规则】），具体改动条目（需在发布前依据实际 diff 补齐）。
+所有说明已通过 check-defensive-copy 与跨厂商只读审查，待实测完成后将据实补充性能数据。
+TODO: fill final launch metrics.
+"""
+        rep = checker.analyze_text(leaky, "release.md")
+        leaks = [f for f in rep.findings if f.code == "INTERNAL_LEAK"]
+        self.assertGreaterEqual(len(leaks), 5, leaks)
+        self.assertEqual(rep.errors, 0)
+
+        clean = """
+# 【待机时间】与【待客之道】
+
+设备满电待机 72 小时，下单后等待发货通知，期待与你的团队合作。
+"""
+        rep_clean = checker.analyze_text(clean, "product.md")
+        self.assertEqual(rep_clean.errors, 0, rep_clean.findings)
+        self.assertNotIn("INTERNAL_LEAK", [f.code for f in rep_clean.findings])
 
     def test_prohibition_overload_flags_pink_elephant_kb(self) -> None:
         doc = """

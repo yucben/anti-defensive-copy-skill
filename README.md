@@ -20,7 +20,7 @@
 解药是一套两层闭环：
 
 1. **Skill 管源头（发布会原则）**：在 AI 动笔前锁定事实清单，以业务负责人语气直陈优势，用具体工序替代空话，把必要的商务或合规边界收敛到单一脚注/FAQ。
-2. **CLI 管兜底（低误报检查）**：附带零依赖 Python 3 检查工具 `check-defensive-copy`，支持本地文件、目录、`--stdin`、实时 URL 和整站 Sitemap；区分 **ERROR 硬拦截** 与 **WARNING 软提示**，自动跳过 `privacy/terms/legal` 法律页与隐藏 DOM 数据块。
+2. **CLI 管兜底（低误报检查）**：附带零依赖 Python 3 检查工具 `check-defensive-copy`，支持本地文件、目录、`--stdin`、实时 URL 和整站 Sitemap；区分 **ERROR 硬拦截** 与 **WARNING 软提示**，自动跳过 `privacy/terms/legal` 法律页与隐藏 DOM 数据块。 <!-- defensive-copy-ignore -->
 
 ---
 
@@ -100,11 +100,12 @@ check-defensive-copy landing.md --fact "Class 100,000" --fact "99.95% SLA"
 ### 检查级别说明
 
 - **ERROR（默认非零退出码 `1`，适合门禁）**：
-  - `REPEAT_DISCLAIMER`：单页同主题免责或网站元拒答复读 ≥ 2 次（合规声明保留 1 次放行，复读拦截）；
+  - `REPEAT_DISCLAIMER`：单页同主题免责或网站元拒答复读 ≥ 2 次；
   - `HERO_DEFENSIVE`：标题（H1/H2）或短表单提示语出现免责、法务否定、网站元拒答或内部审校术语；
+  - `HARD_DISCLAIMER`：非法律页正文出现硬性非批准/非背书/非承诺免责腔（如 `不构成…批准/认证/背书/承诺`、`does not constitute/imply ... approval/endorsement/warranty`，法律页 `privacy/terms/legal` 自动豁免）； <!-- defensive-copy-ignore -->
   - `FACT_DILUTION`：同一子句内对硬事实叠加模糊缓冲词（不跨逗号，不误伤千分位数字和 FAQ 问句）。
 - **WARNING（软提示，加 `--strict` 才阻断）**：
-  - `CYA_HEDGE`、`COMPLIANCE_TONE`（含 `不能证明 / 只能说明 / 不能视为 / 不等于 / 不能仅凭` 等逻辑撇清腔）、`META_REFUSAL`、`INTERNAL_LEAK`、`PREEMPT_DEFENSE`（含 `更准确地说 / 严格来说 / 不必然`）、`NEGATION_REFRAME`（单页复读 ≥ 2 次 `不是…而是…` / `并非…而是…`）、`PROHIBITION_OVERLOAD`（写作知识库高频负面禁令“粉红大象”预警）、`SOFTENER_DENSITY`（套话密度超阈值才报）。 <!-- defensive-copy-ignore -->
+  - `CYA_HEDGE`、`COMPLIANCE_TONE`（含 `不能证明 / 只能说明 / 不能视为 / 不等于 / 不能仅凭` 等逻辑撇清腔）、`META_REFUSAL`、`INTERNAL_LEAK`（含未填写的 `【待补充】` / `TODO:` 占位符与内部审校工具名泄露）、`PREEMPT_DEFENSE`（含 `更准确地说 / 严格来说 / 不必然`）、`NEGATION_REFRAME`（单页复读 ≥ 2 次 `不是…而是…` / `并非…而是…`）、`PROHIBITION_OVERLOAD`（写作知识库高频负面禁令“粉红大象”预警）、`SOFTENER_DENSITY`（套话密度超阈值才报）。 <!-- defensive-copy-ignore -->
 - **豁免与分区**：自动跳过 Markdown 顶部的 YAML frontmatter；单行加 `<!-- defensive-copy-ignore -->`，区块（如单文件知识库的后台审校段）用 `<!-- defensive-copy-ignore-start -->` 与 `<!-- defensive-copy-ignore-end -->` 包裹即可跳过。
 
 ---
@@ -137,8 +138,9 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 
 | 日期 | 版本 / 节点 | 更新要点 |
 | --- | --- | --- |
+| 2026-12-13 | `v1.3` | 新增非法律页硬性免责声明 `ERROR` 拦截（`HARD_DISCLAIMER`，覆盖中英非批准/非背书/非承诺腔，法律页自动豁免），并扩展 `INTERNAL_LEAK` 拦截未填占位符（`【待补充】` / `TODO:` / `TBD:`）与内部审校工具名泄露 | <!-- defensive-copy-ignore -->
 | 2026-12-03 | `v1.2` | 新增页面元拒答（`META_REFUSAL`）、内部审校术语泄露（`INTERNAL_LEAK`）、写作知识库负面禁令过载（`PROHIBITION_OVERLOAD`）、逻辑撇清词族与高频立靶纠偏（`NEGATION_REFRAME`）、YAML frontmatter 跳过、区块豁免标记与知识库/语义审计手册 |
 | 2026-12-03 | `v1.1` | 新增跨平台自动探测安装器（Linux / macOS / Windows）、UTF-8 控制台兼容、`--exclude-path` 与 5 平台 GitHub Actions 矩阵 CI |
-| 2026-12-03 | `v1.0` | 首次开源发布 `anti-defensive-copy` Skill、零依赖中英双语 `check-defensive-copy` CLI 与网页版快捷提示词 |
+| 2026-12-03 | `v1.0` | 首次开源发布 `anti-defensive-copy` Skill、零依赖中英双语 `check-defensive-copy` CLI 与网页版快捷提示词 | <!-- defensive-copy-ignore -->
 
 [![Star History Chart](https://api.star-history.com/svg?repos=yucben/anti-defensive-copy-skill&type=Date)](https://www.star-history.com/#yucben/anti-defensive-copy-skill&Date)
