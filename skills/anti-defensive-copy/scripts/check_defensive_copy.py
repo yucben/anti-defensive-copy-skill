@@ -72,8 +72,14 @@ INTERNAL_LEAK_RE = re.compile(
     r"|下文不再逐条重复声明"
     r"|(?:定位清白|严守[^，。；\n]{0,12}边界|严分[^，。；\n]{0,12}边界|远离(?:违规)?(?:隐患|处罚)|避罚单|不怕查验)"
     r"|在本完整源文档之外"
+    r"|【\s*[^】\n]{0,16}待(?:补充|填入|补齐|实测|核实|确认|完善|更新|填写|按实际|结合实际)[^】\n]{0,32}】"
+    r"|(?:（|\()\s*[^）)\n]{0,24}(?:待(?:补充|填入|补齐|实测|核实)|需在发布前[^）)\n]{0,24}(?:补充|填入|补齐))[^）)\n]{0,30}(?:）|\))"
+    r"|待(?:实测|验证|核实)(?:完成)?后(?:将)?(?:据实)?(?:补充|填入|补齐|更新)"
+    r"|跨厂商(?:独立|只读)?审查"
     r"|\b(?:owner-confirmed|approved\s+for\s+public\s+(?:use|release)"
-    r"|do\s+not\s+(?:claim|state|publish)\s+externally|for\s+internal\s+review\s+only)\b)",
+    r"|do\s+not\s+(?:claim|state|publish)\s+externally|for\s+internal\s+review\s+only"
+    r"|check-defensive-copy)\b"
+    r"|\b(?:TODO|TBD)\s*[:：])",
     re.IGNORECASE,
 )
 
@@ -135,8 +141,17 @@ CYA_HEDGE_RE = re.compile(
     re.IGNORECASE,
 )
 
+HARD_LEGAL_DISCLAIMER_RE = re.compile(
+    r"(?:不构成[^，。；！？,.;!?\n]{0,20}(?:承诺|保证|要约|批准|认证|背书)"
+    r"|\bdoes\s+not\s+(?:constitute|imply)\s+(?!that\b|whether\b|if\b)"
+    r"(?:(?:an?|any|official|formal|written|binding)\s+)?"
+    r"(?:(?!that\b|whether\b|if\b)[A-Za-z0-9-]+(?:'s|’s)?\s+){0,3}"
+    r"(?:approvals?|certifications?|endorsements?|warrant(?:y|ies)|guarantees?|commitments?)\b)",
+    re.IGNORECASE,
+)
+
 COMPLIANCE_TONE_RE = re.compile(
-    r"(?:不构成[^，。；]{0,16}(?:承诺|保证|要约|批准|认证)|不应(?:被)?视为|仅在(?:书面|正式)确认后"
+    r"(?:不构成[^，。；！？,.;!?\n]{0,20}(?:承诺|保证|要约|批准|认证|背书)|不应(?:被)?视为|仅在(?:书面|正式)确认后"
     r"|不能(?:视为|当作|认定|断言|断定|推出|据此|证明|承诺)"
     r"|无法(?:证明|说明)|不足以(?:证明|说明)|只能(?:说明|证明)"
     r"|不能(?:仅凭|只凭|仅靠|只看|仅看|简单(?:地)?(?:把|将|认定|视为|归结|判断|划等号))"
@@ -556,6 +571,17 @@ def analyze_text(
                         snippet=snip,
                         line=block.line,
                         suggestion="Rewrite legalistic negative prompt into helpful operator language.",
+                    )
+                )
+            elif HARD_LEGAL_DISCLAIMER_RE.match(text, m.start()):
+                _add(
+                    Finding(
+                        severity="ERROR",
+                        code="HARD_DISCLAIMER",
+                        match=m.group(0),
+                        snippet=snip,
+                        line=block.line,
+                        suggestion="Remove legalistic non-endorsement/non-commitment disclaimer from commercial copy; state concrete registration/process facts directly or move legal disclaimers to an exempt legal page.",
                     )
                 )
             else:
